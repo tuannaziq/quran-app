@@ -1,0 +1,23 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.tuannaziq.quran'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.tuannaziq.quran.test'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+    }
+    signingConfigs {
+        // Test key only, public on purpose so test builds can update each other.
+        // The final app uses a different package name and a private key.
+        testing { storeFile file('test-only.keystore'); storePassword 'testonly'; keyAlias 'test'; keyPassword 'testonly' }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.testing }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError true; checkReleaseBuilds true; disable 'MissingTranslation','SetJavaScriptEnabled','OldTargetApi','GradleDependency','AndroidGradlePluginVersion' }
+    androidResources { noCompress 'json' }
+}

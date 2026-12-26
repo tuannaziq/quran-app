@@ -1,0 +1,290 @@
+package com.tuannaziq.quran;
+
+import android.app.Notification;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.content.pm.ServiceInfo;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.media.MediaMetadata;
+import android.media.MediaPlayer;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
+import java.io.File;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** Recitation that carries on in the background and with the screen locked. */
+public class PlayerService extends Service {
+    private static PlayerService live;
+    private static String error = "";
+
+    private MediaPlayer mp;
+    private MediaSession session;
+    private AudioManager am;
+    private AudioFocusRequest focus;
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private boolean ready, want, resumeAfterCall, noisyOn;
+    /** 0 A'udhu billah, 1 Bismillah, 2 the surah. */
+    private int stage = 2, surah = 1, ayah = 1, clipEnd = -1, gen;
+    private long[] from = new long[0];
+    private String url = "";
+
+    static boolean isPlaying() { return live != null && live.want; }
+    static PendingIntent action(Context c, String a) {
+        return PendingIntent.getForegroundService(c, a.hashCode(), new Intent(c, PlayerService.class).setAction(a), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+    static JSONObject reciter(Context c) {
+        try {
+            JSONArray a = new JSONArray(Store.asset(c, "data/reciters.json"));
+            String id = Store.s(c, "reciter", "7");
+            for (int i = 0; i < a.length(); i++) if (id.equals(a.getJSONObject(i).getString("id"))) return a.getJSONObject(i);
+            return a.getJSONObject(0);
+        } catch (Exception e) { return new JSONObject(); }
+    }
+    static String reciterName(Context c) { return reciter(c).optString("name", ""); }
+    static File file(Context c, String rec, String name) { return new File(new File(c.getFilesDir(), "audio/" + rec), name + ".mp3"); }
+
+    /** Read by the screen several times a second. */
+    static JSONObject state(Context c) {
+        JSONObject o = new JSONObject();
+        try {
+            PlayerService p = live;
+            o.put("playing", p != null && p.want).put("loading", p != null && p.want && !p.ready).put("stage", p == null ? 2 : p.stage)
+             .put("s", p == null ? Store.i(c, "lastS", 1) : p.surah).put("a", p == null ? Store.i(c, "lastA", 1) : p.ayah)
+             .put("pos", p != null && p.ready && p.stage == 2 ? p.mp.getCurrentPosition() : 0)
+             .put("dur", p != null && p.ready && p.stage == 2 ? p.mp.getDuration() : 0).put("error", error);
+        } catch (JSONException | IllegalStateException ignored) { }
+        return o;
+    }
+
+    @Override public IBinder onBind(Intent i) { return null; }
+
+    @Override public void onCreate() {
+        super.onCreate();
+        live = this;
+        Notif.channels(this);
+        am = getSystemService(AudioManager.class);
+        surah = Store.i(this, "lastS", 1); ayah = Store.i(this, "lastA", 1);
+        AudioAttributes at = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
+        focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(at).setWillPauseWhenDucked(true).setOnAudioFocusChangeListener(f -> {
+            if (f == AudioManager.AUDIOFOCUS_GAIN) { if (resumeAfterCall) { resumeAfterCall = false; play(); } }
+            else { resumeAfterCall = f != AudioManager.AUDIOFOCUS_LOSS && want; pause(); } // never talk over the Quran
+        }, h).build();
+        session = new MediaSession(this, "quran");
+        session.setCallback(new MediaSession.Callback() {
+            @Override public void onPlay() { play(); }
+            @Override public void onPause() { pause(); }
+            @Override public void onStop() { stopAll(); }
+            @Override public void onSkipToNext() { verse(ayah + 1); }
+            @Override public void onSkipToPrevious() { verse(ayah - 1); }
+            @Override public void onSeekTo(long p) { seek(p); }
+        });
+        session.setSessionActivity(Notif.open(this, "player"));
+        session.setActive(true);
+    }
+
+    @Override public int onStartCommand(Intent in, int flags, int id) {
+        foreground();
+        String a = in == null ? "" : String.valueOf(in.getAction());
+        switch (a) {
+            case "open": start(in.getIntExtra("s", 1), in.getIntExtra("a", 1)); break;
+            case "toggle": if (want) pause(); else play(); break;
+            case "next": verse(ayah + 1); break;
+            case "prev": verse(ayah - 1); break;
+            case "seek": seek(in.getLongExtra("ms", 0)); break;
+            case "stop": stopAll(); break;
+            default: if (!want) stopAll();
+        }
+        return START_NOT_STICKY;
+    }
+
+    private void start(int s, int a) {
+        error = "";
+        surah = s; ayah = a;
+        if (!loadTimings()) { fail("no_audio"); return; }
+        ayah = Math.max(1, Math.min(ayah, from.length));
+        if (focusGranted()) { want = true; noisy(true); load(Store.on(this, "audhu", true) ? 0 : ayah == 1 ? 1 : 2); }
+    }
+    private boolean focusGranted() { return am.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED; }
+
+    private boolean loadTimings() {
+        try {
+            JSONObject o = Store.json(this, "data/t/" + Store.s(this, "reciter", "7") + "/" + surah + ".json");
+            JSONArray t = o.getJSONArray("t");
+            url = o.getString("u");
+            from = new long[t.length()];
+            for (int i = 0; i < from.length; i++) from[i] = t.getLong(i);
+            return from.length > 0;
+        } catch (Exception e) { from = new long[0]; return false; }
+    }
+
+    private void load(int st) {
+        String rec = Store.s(this, "reciter", "7");
+        clipEnd = -1;
+        String src, name;
+        if (st == 0) {
+            src = reciter(this).optString("audhu", ""); name = "audhu";
+            if (src.isEmpty()) { load(ayah == 1 ? 1 : 2); return; }
+        } else if (st == 1) { // Bismillah is verse 1 of Al-Fatihah in the same recording. At-Tawbah has none; Al-Fatihah already begins with it.
+            if (surah == 1 || surah == 9) { load(2); return; }
+            JSONObject f = Store.json(this, "data/t/" + rec + "/1.json");
+            JSONArray t = f == null ? null : f.optJSONArray("t");
+            if (t == null || t.length() < 2) { load(2); return; }
+            src = f.optString("u"); name = "1"; clipEnd = (int) t.optLong(1);
+        } else { src = url; name = "" + surah; }
+        stage = st; ready = false;
+        release();
+        final int g = ++gen;
+        final int skip = st == 1 ? (int) firstStart(rec) : st == 2 ? (int) (ayah == 1 ? 0 : from[ayah - 1]) : 0;
+        mp = new MediaPlayer();
+        mp.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
+        mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+        mp.setOnPreparedListener(p -> {
+            if (g != gen) return;
+            ready = true;
+            if (skip > 0) p.seekTo(skip, MediaPlayer.SEEK_CLOSEST);
+            if (want) p.start();
+            publish(); tick();
+        });
+        mp.setOnCompletionListener(p -> { if (g == gen) ended(); });
+        mp.setOnErrorListener((p, w, x) -> {
+            if (g != gen) return true;
+            if (stage < 2) load(stage + 1 == 1 && ayah != 1 ? 2 : stage + 1); else fail("offline");
+            return true;
+        });
+        try {
+            File f = file(this, rec, name);
+            if (f.exists()) mp.setDataSource(f.getPath()); else mp.setDataSource(this, Uri.parse(src));
+            mp.prepareAsync();
+        } catch (Exception e) { fail("offline"); }
+        publish();
+    }
+    private long firstStart(String rec) {
+        JSONObject f = Store.json(this, "data/t/" + rec + "/1.json");
+        return f == null ? 0 : f.optJSONArray("t").optLong(0);
+    }
+    private void ended() {
+        if (stage < 2) { load(stage == 0 && ayah == 1 ? 1 : 2); return; }
+        if (Store.on(this, "autonext", false) && surah < 114) { start(surah + 1, 1); return; }
+        ayah = 1; want = false; publish(); stopAll();
+    }
+    private final Runnable ticker = this::tick;
+    private void tick() {
+        h.removeCallbacks(ticker);
+        if (mp == null || !ready || !want) return;
+        int pos;
+        try { pos = mp.getCurrentPosition(); } catch (IllegalStateException e) { return; }
+        if (stage == 1 && clipEnd > 0 && pos >= clipEnd) { load(2); return; }
+        if (stage == 2) { int a = at(pos); if (a != ayah) { ayah = a; publish(); } }
+        h.postDelayed(ticker, 120);
+    }
+    private int at(long pos) {
+        int a = 1;
+        for (int i = 0; i < from.length && from[i] <= pos + 60; i++) a = i + 1;
+        return a;
+    }
+    private void play() {
+        if (mp == null || !ready) { if (!want) start(surah, ayah); return; }
+        if (!focusGranted()) return;
+        want = true; noisy(true); mp.start(); publish(); tick();
+    }
+    private void pause() {
+        want = false; noisy(false);
+        try { if (mp != null && ready) mp.pause(); } catch (IllegalStateException ignored) { }
+        publish();
+        if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_DETACH);
+    }
+    private void verse(int a) {
+        if (from.length == 0 && !loadTimings()) return;
+        a = Math.max(1, Math.min(a, from.length));
+        if (mp == null || stage != 2 || !ready) { start(surah, a); return; }
+        seek(from[a - 1]);
+        ayah = a; publish();
+        if (!want) play();
+    }
+    private void seek(long ms) {
+        if (mp == null || !ready || stage != 2) return;
+        mp.seekTo(ms, MediaPlayer.SEEK_CLOSEST);
+        ayah = at(ms); publish();
+    }
+    private void fail(String why) { error = why; want = false; release(); publish(); stopAll(); }
+    private void release() {
+        h.removeCallbacks(ticker);
+        if (mp != null) { try { mp.release(); } catch (Exception ignored) { } mp = null; }
+        ready = false;
+    }
+    private void stopAll() {
+        want = false; noisy(false); release();
+        if (Build.VERSION.SDK_INT >= 26) am.abandonAudioFocusRequest(focus);
+        Notif.nm(this).cancel(Notif.VERSE);
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        stopSelf();
+    }
+    /** Pause when headphones are unplugged or Bluetooth drops. */
+    private final BroadcastReceiver unplugged = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { pause(); }
+    };
+    private void noisy(boolean on) {
+        if (on == noisyOn) return;
+        noisyOn = on;
+        if (on) registerReceiver(unplugged, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)); else unregisterReceiver(unplugged);
+    }
+
+    /** Surah and verse to the lock screen, Now Bar, Bluetooth, notifications and widget. */
+    private void publish() {
+        Store.put(this, "lastS", "" + surah); Store.put(this, "lastA", "" + ayah);
+        String title = Store.surahName(this, surah) + " " + surah + ":" + ayah;
+        long dur = 0, pos = 0;
+        try { if (mp != null && ready && stage == 2) { dur = mp.getDuration(); pos = mp.getCurrentPosition(); } } catch (IllegalStateException ignored) { }
+        session.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, reciterName(this)).putString(MediaMetadata.METADATA_KEY_ALBUM, Store.surahName(this, surah))
+            .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art()).putLong(MediaMetadata.METADATA_KEY_DURATION, dur > 0 ? dur : -1).build());
+        session.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
+            | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_STOP)
+            .setState(!want ? PlaybackState.STATE_PAUSED : ready ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_BUFFERING, pos, want && ready ? 1f : 0f).build());
+        if (want) foreground(); else Notif.show(this, Notif.PLAYER, notification());
+        if (want && Store.on(this, "verseNotif", true)) Notif.show(this, Notif.VERSE, Notif.verse(this, "verse", title, surah, ayah, "player"));
+        Widgets.playing(this);
+    }
+    private Bitmap art;
+    private Bitmap art() { if (art == null) art = BitmapFactory.decodeResource(getResources(), R.drawable.art); return art; }
+
+    private void foreground() {
+        if (Build.VERSION.SDK_INT >= 29) startForeground(Notif.PLAYER, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        else startForeground(Notif.PLAYER, notification());
+    }
+    private Notification.Action act(int icon, String label, String a) {
+        return new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, icon), Store.t(this, label), action(this, a)).build();
+    }
+    private Notification notification() {
+        return new Notification.Builder(this, "player").setSmallIcon(R.drawable.ic_stat).setColor(Notif.GREEN).setLargeIcon(art())
+            .setContentTitle(Store.surahName(this, surah) + " " + surah + ":" + ayah).setContentText(reciterName(this))
+            .setVisibility(Notification.VISIBILITY_PUBLIC).setOnlyAlertOnce(true).setOngoing(want).setContentIntent(Notif.open(this, "player"))
+            .setDeleteIntent(action(this, "stop"))
+            .addAction(act(R.drawable.ic_prev, "prev_verse", "prev")).addAction(act(want ? R.drawable.ic_pause : R.drawable.ic_play, want ? "pause" : "play", "toggle"))
+            .addAction(act(R.drawable.ic_next, "next_verse", "next"))
+            .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1, 2)).build();
+    }
+    @Override public void onTaskRemoved(Intent i) { if (!want) stopAll(); }
+    @Override public void onDestroy() {
+        noisy(false); release(); gen++;
+        session.release(); live = null;
+        Widgets.playing(this);
+        super.onDestroy();
+    }
+}
