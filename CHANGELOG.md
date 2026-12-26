@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0 test build, 27 December 2026
+* The full athaan at prayer time, from Masjid al-Haram, with a separate Fajr recording. It can play on silent or vibrate, and stops with a button or a volume key. You can test it, or choose your own recording.
+* Everyday duas as full hadith with source and grade, from HadeethEnc. Only hadith graded authentic or sound are included.
+* More than 120 further translations to download, from quran.com.
+* Nearby masjids inside the app, from OpenStreetMap, with distance, direction and directions.
+* The verse notification now names the surah and verse. The prayer countdown is put back whenever the app is opened.
+* The recitation pauses for the athaan or a call, then carries on.
+
 ## 0.1.0 test build, 27 December 2026
 First build of the phone app.
 

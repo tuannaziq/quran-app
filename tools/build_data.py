@@ -13,8 +13,8 @@ ARABIC_SHA = '62bcf8c32b4a8743509f14ce39c6efa2d74383873ad9598fcbebed50eb1403c1'
 TRANSLATIONS = {'en': ('english_saheeh', 'en'), 'si': ('sinhalese_mahir', 'si'), 'ta': ('tamil_omar', 'ta')}
 LABEL = {'en': 'English, Saheeh International', 'si': 'සිංහල, Rowwad Translation Center', 'ta': 'தமிழ், Omar Sharif'}
 RECITERS = [('7', 'Mishary Alafasy', ['Alafasy_128kbps', 'Alafasy_64kbps']), ('6', 'Mahmoud Khalil Al-Husary', ['Husary_128kbps', 'Husary_64kbps']),
-            ('10', 'Saud Al-Shuraim', ['Saood_ash-Shuraym_128kbps', 'Saood_ash-Shuraym_64kbps']), ('2', 'Abdul Basit Abdul Samad', ['Abdul_Basit_Murattal_192kbps', 'Abdul_Basit_Murattal_64kbps']),
-            ('3', 'Abdul Rahman Al-Sudais', ['Abdurrahmaan_As-Sudais_192kbps', 'Abdurrahmaan_As-Sudais_64kbps']), ('159', 'Maher Al-Muaiqly', ['MaherAlMuaiqly128kbps', 'Maher_AlMuaiqly_64kbps'])]
+            ('10', 'Saud Al-Shuraim', ['Saood_ash-Shuraym_128kbps', 'Saood_ash-Shuraym_64kbps']), ('2', 'Abdul Basit Abdul Samad', ['Abdul_Basit_Murattal_192kbps', 'Abdul_Basit_Murattal_64kbps', 'AbdulSamad_64kbps_QuranExplorer.Com', 'Abdul_Basit_Mujawwad_128kbps']),
+            ('3', 'Abdul Rahman Al-Sudais', ['Abdurrahmaan_As-Sudais_192kbps', 'Abdurrahmaan_As-Sudais_64kbps']), ('159', 'Maher Al-Muaiqly', ['MaherAlMuaiqly128kbps', 'Maher_AlMuaiqly_64kbps', 'Maher_AlMuaiqly_128kbps'])]
 notes, problems = [], []
 
 def note(s): notes.append(s); print(s, flush=True)
@@ -104,6 +104,12 @@ def reciter(r, ar):
         t = sorted(f.get('timestamps') or [], key=lambda x: int(x['verse_key'].split(':')[1]))
         if [x['verse_key'] for x in t] != [f'{s}:{i}' for i in range(1, len(ar[s-1]) + 1)]: return s, None, f'{len(t)} timings for {len(ar[s-1])} verses'
         a, b = [int(x['timestamp_from']) for x in t], [int(x['timestamp_to']) for x in t]
+        fixed = []
+        for i in range(1, len(a) - 1):  # one bad start is replaced by the recorded end of the verse before it, if that fits
+            if not a[i-1] < a[i] < a[i+1] and a[i-1] < b[i-1] < a[i+1]: a[i] = b[i-1]; fixed.append(f'{s}:{i+1}')
+        wrong = [f'{s}:{i+1} {a[i-1]}>{a[i]}' for i in range(1, len(a)) if a[i] <= a[i-1]]
+        if wrong: return s, None, f'{len(wrong)} timings out of order {wrong[:4]}'
+        if fixed: note(f'{name}: start taken from the end of the verse before for {fixed}')
         if a[0] < 0 or any(y <= x for x, y in zip(a, a[1:])) or b[-1] <= a[-1]: return s, None, 'timings out of order'
         u = f['audio_url'].replace('http://', 'https://')
         return s, {'u': u, 't': a, 'e': b[-1]}, None
@@ -117,6 +123,33 @@ def reciter(r, ar):
     note(f'{name}: {good} of 114 surahs, audhu {audhu or "none"}')
     return {'id': rid, 'name': name, 'audhu': audhu} if good >= 100 else None
 
+HADITH = [('h_eating', [5431, 4828, 5882], []), ('h_sleep', [65060, 6076, 6034, 6167], []), ('h_morning', [5490, 5503, 6093, 6082], []),
+          ('h_home', [], [303, 306]), ('h_travel', [5937, 5932], []), ('h_hard', [], [307]), ('h_dhikr', [5475, 5507, 6211], []), ('h_general', [5482, 5485, 5487, 5488, 5502, 5915, 3596], [])]
+
+def hadith():
+    H = 'https://hadeethenc.com/api/v1/hadeeths/'
+    out, seen = [], set()
+    clean = lambda x: re.sub(r'\s*\[\d+\]', '', x or '').strip()
+    for topic, ids, cats in HADITH:
+        for c in cats: ids = ids + [int(x['id']) for x in get(f'{H}list/?language=en&category_id={c}&page=1&per_page=30')['data']]
+        items = []
+        for i in ids:
+            if i in seen: continue
+            seen.add(i)
+            en = get(f'{H}one/?language=en&id={i}')
+            if not re.search('صحيح|حسن', en.get('grade_ar') or '') or re.search('ضعيف', en.get('grade_ar') or ''): note(f'hadith {i} left out, grade {en.get("grade")}'); continue
+            h = {'id': i, 'ar': clean(en['hadeeth_ar']), 'en': {'text': clean(en['hadeeth']), 'grade': en['grade'].strip(), 'by': en['attribution'].strip().rstrip('.')}}
+            for l in ('si', 'ta'):
+                if l in en['translations']:
+                    x = get(f'{H}one/?language={l}&id={i}')
+                    h[l] = {'text': clean(x['hadeeth']), 'grade': x['grade'].strip(), 'by': x['attribution'].strip().rstrip('.')}
+            if any('<' in v['text'] or not v['text'] for v in h.values() if isinstance(v, dict)) or not h['ar']: bad(f'hadith {i}: unexpected text'); continue
+            items.append(h)
+        if not items: bad(f'no hadith for {topic}')
+        out.append([topic, items])
+        note(f'{topic}: ' + ', '.join(f'{h["id"]} {h["en"]["grade"]} si:{"si" in h} ta:{"ta" in h} {len(h["en"]["text"])}' for h in items))
+    put('hadith.json', out)
+
 NAMES_AR = json.load(open(os.path.join(ROOT, 'source/names-ar.json'), encoding='utf-8'))
 NAMES_EN = json.load(open(os.path.join(ROOT, 'source/names-en.json'), encoding='utf-8'))
 
@@ -125,6 +158,7 @@ def main():
     with open(os.path.join(ROOT, 'hijri/sri-lanka.json'), encoding='utf-8') as f: put('hijri-sri-lanka.json', json.load(f))
     if '--local' not in sys.argv:
         translations(ar)
+        hadith()
         rs = [x for x in (reciter(r, ar) for r in RECITERS) if x]
         if len(rs) < 3: bad(f'only {len(rs)} reciters available')
         put('reciters.json', rs)

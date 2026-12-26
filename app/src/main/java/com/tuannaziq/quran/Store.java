@@ -43,7 +43,10 @@ final class Store {
     }
     /** Verse text, exactly as bundled. set is "ar", "en", "si" or "ta". */
     static String verse(Context c, String set, int surah, int ayah) {
-        String s = asset(c, "data/" + set + "/" + surah + ".json");
+        String s = null;
+        if (set.matches("d\\d+")) { // a translation the user downloaded
+            try { s = new String(bytes(new java.io.FileInputStream(new java.io.File(c.getFilesDir(), "tr/" + set + "/" + surah + ".json"))), StandardCharsets.UTF_8); } catch (IOException ignored) { }
+        } else s = asset(c, "data/" + set + "/" + surah + ".json");
         try { return s == null ? "" : new JSONArray(s).getString(ayah - 1); } catch (JSONException e) { return ""; }
     }
     static String surahName(Context c, int surah) {

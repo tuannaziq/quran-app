@@ -204,6 +204,96 @@ final class Bridge {
         return o.toString();
     }
 
+    // Athaan
+    @JavascriptInterface public void testAthaan(boolean fajr) { a.runOnUiThread(() -> AthaanService.start(a, fajr ? 0 : 4, 0, true)); }
+    @JavascriptInterface public void stopAthaan() { a.runOnUiThread(() -> a.stopService(new Intent(a, AthaanService.class))); }
+    @JavascriptInterface public void pickAthaan(boolean fajr) { a.runOnUiThread(() -> a.pickAthaan(fajr)); }
+    @JavascriptInterface public boolean ownAthaan(boolean fajr) { return AthaanService.own(a, fajr).exists(); }
+    @JavascriptInterface public void resetAthaan(boolean fajr) { AthaanService.own(a, fajr).delete(); }
+    static void copyAthaan(MainActivity a, Uri u, boolean fajr) {
+        bg.execute(() -> {
+            boolean ok = false;
+            File to = AthaanService.own(a, fajr), tmp = new File(to.getPath() + ".part");
+            to.getParentFile().mkdirs();
+            try (InputStream in = a.getContentResolver().openInputStream(u); FileOutputStream o = new FileOutputStream(tmp)) {
+                byte[] b = new byte[32768]; long n = 0;
+                for (int r; (r = in.read(b)) > 0; ) { o.write(b, 0, r); if ((n += r) > 40_000_000L) throw new java.io.IOException("Too big"); }
+                android.media.MediaPlayer m = new android.media.MediaPlayer(); // must be a file this phone can play
+                try { m.setDataSource(tmp.getPath()); m.prepare(); ok = m.getDuration() > 1000; } finally { m.release(); }
+            } catch (Exception ignored) { }
+            if (ok) ok = tmp.renameTo(to); else tmp.delete();
+            a.js("athaanPicked(" + ok + ")");
+        });
+    }
+
+    // More translations, from quran.com
+    private static String text(String url, String post) throws Exception {
+        HttpURLConnection u = (HttpURLConnection) new URL(url).openConnection();
+        u.setConnectTimeout(15000); u.setReadTimeout(45000);
+        u.setRequestProperty("User-Agent", "tuannaziq-quran-app");
+        if (post != null) { u.setDoOutput(true); u.setRequestProperty("Content-Type", "application/x-www-form-urlencoded"); u.getOutputStream().write(("data=" + Uri.encode(post)).getBytes(StandardCharsets.UTF_8)); }
+        if (u.getResponseCode() != 200) throw new java.io.IOException("HTTP " + u.getResponseCode());
+        return new String(Store.bytes(u.getInputStream()), StandardCharsets.UTF_8);
+    }
+    @JavascriptInterface public void translations() {
+        bg.execute(() -> {
+            String r = "null";
+            try {
+                JSONArray in = new JSONObject(text("https://api.quran.com/api/v4/resources/translations", null)).getJSONArray("translations"), o = new JSONArray();
+                for (int i = 0; i < in.length(); i++) { JSONObject x = in.getJSONObject(i); o.put(new JSONArray().put(x.getInt("id")).put(x.optString("language_name")).put(x.optString("name"))); }
+                r = o.toString();
+            } catch (Exception ignored) { }
+            a.js("gotTranslations(" + r + ")");
+        });
+    }
+    @JavascriptInterface public void getTranslation(int id) {
+        bg.execute(() -> {
+            boolean ok = false;
+            File dir = new File(a.getFilesDir(), "tr/d" + id);
+            try {
+                JSONArray t = new JSONObject(text("https://api.quran.com/api/v4/quran/translations/" + id, null)).getJSONArray("translations"), n = new JSONArray(Store.asset(a, "data/counts.json"));
+                if (t.length() != 6236) throw new java.io.IOException("Not all verses");
+                dir.mkdirs();
+                for (int s = 0, k = 0; s < 114; s++) {
+                    JSONArray o = new JSONArray();
+                    for (int v = 0; v < n.getInt(s); v++, k++) {
+                        String x = t.getJSONObject(k).getString("text").replaceAll("(?s)<sup[^>]*>.*?</sup>", ""); // footnote numbers
+                        o.put(x.indexOf('<') >= 0 || x.indexOf('&') >= 0 ? android.text.Html.fromHtml(x, 0).toString().trim() : x.trim());
+                    }
+                    try (FileOutputStream f = new FileOutputStream(new File(dir, (s + 1) + ".json"))) { f.write(o.toString().getBytes(StandardCharsets.UTF_8)); }
+                }
+                ok = true;
+            } catch (Exception ignored) { }
+            a.js("translationDone(" + id + "," + ok + ")");
+        });
+    }
+
+    // Masjids near the saved place, from OpenStreetMap
+    @JavascriptInterface public void nearby() {
+        bg.execute(() -> {
+            String r = "null";
+            try {
+                double la = Store.d(a, "lat"), lo = Store.d(a, "lng");
+                String q = String.format(Locale.US, "[out:json][timeout:25];nwr(around:6000,%.4f,%.4f)[amenity=place_of_worship][religion=muslim];out center tags 150;", la, lo);
+                JSONArray e = new JSONObject(text("https://overpass-api.de/api/interpreter", q)).getJSONArray("elements"), o = new JSONArray();
+                for (int i = 0; i < e.length(); i++) {
+                    JSONObject x = e.getJSONObject(i), p = x.has("lat") ? x : x.optJSONObject("center"), g = x.optJSONObject("tags");
+                    if (p == null) continue;
+                    double y = p.getDouble("lat"), z = p.getDouble("lon");
+                    float[] d = new float[2];
+                    Location.distanceBetween(la, lo, y, z, d);
+                    String lang = Store.s(a, "lang", "en"), nm = g == null ? "" : g.optString("name:" + lang, g.optString("name:en", g.optString("name", "")));
+                    o.put(new JSONArray().put(nm).put(Math.round(d[0])).put(Math.round((d[1] + 360) % 360)).put(y).put(z));
+                }
+                r = o.toString();
+            } catch (Exception ignored) { }
+            a.js("gotMasjids(" + r + ")");
+        });
+    }
+    @JavascriptInterface public boolean directions(double la, double lo, String name) {
+        return open(new Intent(Intent.ACTION_VIEW, Uri.parse(String.format(Locale.US, "geo:%f,%f?q=%f,%f(", la, lo, la, lo) + Uri.encode(name) + ")")));
+    }
+
     // Downloads
     @JavascriptInterface public String downloaded() {
         JSONArray r = new JSONArray();

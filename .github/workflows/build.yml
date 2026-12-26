@@ -16,6 +16,10 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - name: Fetch and check the Quran data
         run: python3 tools/build_data.py
+      - name: Fetch the athaan recordings
+        run: |
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -yqq ffmpeg)
+          python3 tools/fetch_athaan.py
       - name: Check prayer times
         run: tests/run.sh
       - name: Build the app
@@ -47,7 +51,7 @@ jobs:
           tests/device.sh "Quran.v$V.apk"
       - name: Save the reports
         if: always()
-        run: mkdir -p device-report; cp data-report.txt device-report/ 2>/dev/null; cd device-report && zip -qr ../test-report.zip . || true
+        run: mkdir -p device-report; cp data-report.txt app/src/main/assets/athaan/*.m4a app/src/main/assets/data/hadith.json device-report/ 2>/dev/null; cd device-report && zip -qr ../test-report.zip . || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: test-report, path: test-report.zip, if-no-files-found: ignore }

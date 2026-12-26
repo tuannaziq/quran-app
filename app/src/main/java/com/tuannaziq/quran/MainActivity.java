@@ -47,6 +47,10 @@ public class MainActivity extends Activity implements SensorEventListener {
                 String u = r.getUrl().toString();
                 if (!u.startsWith(HOME)) return new WebResourceResponse("text/plain", "utf-8", 403, "Blocked", null, null);
                 String p = r.getUrl().getPath();
+                if (p != null && p.matches("/data/d\\d+/\\d+\\.json")) {
+                    try { return new WebResourceResponse("application/json", "utf-8", new java.io.FileInputStream(new java.io.File(getFilesDir(), "tr/" + p.substring(6)))); }
+                    catch (IOException e) { return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", null, null); }
+                }
                 p = p == null || p.equals("/") ? "web/index.html" : p.startsWith("/data/") ? p.substring(1) : "web" + p;
                 String type = p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "text/javascript" : p.endsWith(".css") ? "text/css" : p.endsWith(".json") ? "application/json" : p.endsWith(".woff2") ? "font/woff2" : p.endsWith(".ttf") ? "font/ttf" : "application/octet-stream";
                 try { return new WebResourceResponse(type, type.startsWith("font") ? null : "utf-8", getAssets().open(p)); }
@@ -80,10 +84,19 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); go(i); }
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); zoom(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); js("window.resumed&&resumed()"); if (compass) compass(true); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); Alarms.refresh(this); js("window.resumed&&resumed()"); if (compass) compass(true); }
     @Override protected void onPause() { sensors.unregisterListener(this); web.onPause(); super.onPause(); }
     @Override protected void onDestroy() { web.destroy(); web = null; super.onDestroy(); }
     @Override public void onBackPressed() { web.evaluateJavascript("window.back?back():false", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
+
+    void pickAthaan(boolean fajr) {
+        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*"), fajr ? 11 : 10); }
+        catch (RuntimeException e) { js("athaanPicked(false)"); }
+    }
+    @Override protected void onActivityResult(int code, int result, Intent d) {
+        super.onActivityResult(code, result, d);
+        if ((code == 10 || code == 11) && result == RESULT_OK && d != null && d.getData() != null) Bridge.copyAthaan(this, d.getData(), code == 11);
+    }
 
     boolean has(String perm) { return checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED; }
     void ask(String what) {

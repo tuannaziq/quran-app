@@ -31,6 +31,7 @@ final class Notif {
         ch(n, "player", Store.t(c, "ch_player"), NotificationManager.IMPORTANCE_LOW, 0);
         ch(n, "verse", Store.t(c, "ch_verse"), NotificationManager.IMPORTANCE_LOW, 0);
         ch(n, "countdown", Store.t(c, "ch_countdown"), NotificationManager.IMPORTANCE_LOW, 0);
+        ch(n, "athaan", Store.t(c, "athaan"), NotificationManager.IMPORTANCE_HIGH, 3);
         ch(n, "daily", Store.t(c, "ch_daily"), NotificationManager.IMPORTANCE_DEFAULT, 0);
         ch(n, "prayer_sound", Store.t(c, "ch_prayer") + ": " + Store.t(c, "sound"), NotificationManager.IMPORTANCE_HIGH, 1);
         ch(n, "prayer_vibrate", Store.t(c, "ch_prayer") + ": " + Store.t(c, "vibrate"), NotificationManager.IMPORTANCE_HIGH, 2);
@@ -44,6 +45,7 @@ final class Notif {
             h.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
                 new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
             h.enableVibration(true);
+        } else if (kind == 3) { h.setSound(null, null); // the athaan itself is the sound
         } else if (kind == 2) {
             h.setSound(null, null);
             h.enableVibration(true);
@@ -84,6 +86,7 @@ final class Notif {
         Bitmap b = arabic(c, Store.verse(c, "ar", s, a), (int) dp(c, 300), dp(c, 22), dark ? 0xFFFFFDF7 : INK, 5);
         if (b == null) v.setViewVisibility(R.id.ar, View.GONE); else v.setImageViewBitmap(R.id.ar, b);
         String tr = Store.verse(c, Store.s(c, "trans", "en"), s, a);
+        v.setTextViewText(R.id.ref, title);
         v.setTextViewText(R.id.tr, tr);
         return new Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_stat).setColor(GREEN).setContentTitle(title).setContentText(tr)
             .setStyle(new Notification.DecoratedCustomViewStyle()).setCustomBigContentView(v)
@@ -103,8 +106,12 @@ final class Notif {
             .setOngoing(true).setOnlyAlertOnce(true).setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(open(c, "prayers")).build());
     }
     static void prayer(Context c, int i, int minutes) {
-        String mode = Store.s(c, "m_" + Times.KEYS[i], "sound");
+        String mode = Store.s(c, "m_" + Times.KEYS[i], "athaan");
         if (mode.equals("off")) return;
+        if (mode.equals("athaan")) { if (AthaanService.start(c, i, minutes, false)) return; mode = "sound"; }
+        prayer(c, i, minutes, mode);
+    }
+    static void prayer(Context c, int i, int minutes, String mode) {
         String iq = Times.clock(c, minutes + Times.iqamah(c, i));
         show(c, PRAYER, new Notification.Builder(c, "prayer_" + mode).setSmallIcon(R.drawable.ic_stat).setColor(GREEN)
             .setContentTitle(Store.t(c, Times.KEYS[i]) + "  " + Times.clock(c, minutes)).setContentText(Store.t(c, "iqamah") + " " + iq)

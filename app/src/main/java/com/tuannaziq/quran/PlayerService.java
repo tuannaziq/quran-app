@@ -83,7 +83,7 @@ public class PlayerService extends Service {
         AudioAttributes at = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(at).setWillPauseWhenDucked(true).setOnAudioFocusChangeListener(f -> {
             if (f == AudioManager.AUDIOFOCUS_GAIN) { if (resumeAfterCall) { resumeAfterCall = false; play(); } }
-            else { resumeAfterCall = f != AudioManager.AUDIOFOCUS_LOSS && want; pause(); } // never talk over the Quran
+            else { resumeAfterCall = f != AudioManager.AUDIOFOCUS_LOSS && want; pause(resumeAfterCall); } // never talk over the Quran
         }, h).build();
         session = new MediaSession(this, "quran");
         session.setCallback(new MediaSession.Callback() {
@@ -203,11 +203,12 @@ public class PlayerService extends Service {
         if (!focusGranted()) return;
         want = true; noisy(true); mp.start(); publish(); tick();
     }
-    private void pause() {
+    private void pause() { pause(false); }
+    private void pause(boolean brief) {
         want = false; noisy(false);
         try { if (mp != null && ready) mp.pause(); } catch (IllegalStateException ignored) { }
         publish();
-        if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_DETACH);
+        if (!brief) stopForeground(STOP_FOREGROUND_DETACH); // for a call or the athaan it stays ready to carry on
     }
     private void verse(int a) {
         if (from.length == 0 && !loadTimings()) return;
@@ -265,8 +266,10 @@ public class PlayerService extends Service {
     private Bitmap art() { if (art == null) art = BitmapFactory.decodeResource(getResources(), R.drawable.art); return art; }
 
     private void foreground() {
-        if (Build.VERSION.SDK_INT >= 29) startForeground(Notif.PLAYER, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-        else startForeground(Notif.PLAYER, notification());
+        try {
+            if (Build.VERSION.SDK_INT >= 29) startForeground(Notif.PLAYER, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            else startForeground(Notif.PLAYER, notification());
+        } catch (IllegalStateException e) { Notif.show(this, Notif.PLAYER, notification()); }
     }
     private Notification.Action act(int icon, String label, String a) {
         return new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, icon), Store.t(this, label), action(this, a)).build();
