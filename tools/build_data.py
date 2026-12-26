@@ -64,7 +64,7 @@ def translations(ar):
     for lang, (key, iso) in TRANSLATIONS.items():
         info = next((x for x in get(f'https://quranenc.com/api/v1/translations/list/{iso}')['translations'] if x['key'] == key), None)
         if not info: bad(f'{key} is not listed by QuranEnc'); continue
-        with cf.ThreadPoolExecutor(4) as ex: rows = list(ex.map(lambda s: get(f'https://quranenc.com/api/v1/translation/sura/{key}/{s}')['result'], range(1, 115)))
+        with cf.ThreadPoolExecutor(4) as ex: rows = list(ex.map(lambda s: get(f'https://quranenc.com/api/v1/translation/sura/{key}/{s}?without_footnotes_symbols=1')['result'], range(1, 115)))
         n = empty = marks = 0
         for s, r in enumerate(rows, 1):
             r = sorted(r, key=lambda x: int(x['aya']))
@@ -72,7 +72,9 @@ def translations(ar):
             out = []
             for x in r:
                 v = (x['translation'] or '').strip(); n += 1
-                empty += not v; marks += bool(re.search(r'\[\d+\]', v))
+                marks += bool(re.search(r'\[\d+\]', v))
+                v = re.sub(r'\s*\[\d+\]', '', v)  # footnote numbers only, as QuranEnc's own option does; the words stay untouched
+                empty += not v
                 if '<' in v or '\ufffd' in v: bad(f'{key} {s}:{x["aya"]}: unexpected characters')
                 out.append(v)
                 if lang == 'en' and x.get('arabic_text'):
@@ -82,7 +84,7 @@ def translations(ar):
             if s == 67: note(f'{key} 67:3 {out[2]}')
             if s == 94: note(f'{key} 94:6 {out[5]}')
         if n != 6236 or empty: bad(f'{key}: {n} verses, {empty} empty')
-        note(f'{key} version {info["version"]}: {n} verses, footnote marks in {marks}')
+        note(f'{key} version {info["version"]}: {n} verses, footnote numbers left out in {marks}')
         src[lang] = {'label': LABEL[lang], 'credit': f'{LABEL[lang]}: QuranEnc.com, version {info["version"]}'}
     put('sources.json', src)
     note(f'Arabic compared with QuranEnc: {compared} verses, letters differ in {len(differ)} {differ[:20]}')
