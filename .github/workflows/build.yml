@@ -29,7 +29,7 @@ jobs:
           unzip -q /tmp/gradle.zip -d /tmp
           set -o pipefail
           if ! /tmp/gradle-8.10.2/bin/gradle --no-daemon assembleRelease assembleReleaseAndroidTest lintRelease 2>&1 | tee /tmp/build.log; then
-            grep -E "error:|Error:|^e: |What went wrong|FAILED|> " /tmp/build.log | head -25 | cut -c1-300 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g;s/^/::error title=Build::/'
+            grep -vE "^> Task .*(UP-TO-DATE|NO-SOURCE|[a-zA-Z])$" /tmp/build.log | grep -E -A6 "error:|Error:|What went wrong|FAILED" | head -40 | cut -c1-300 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g;s/^/::error title=Build::/'
             exit 1
           fi
           v=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" app/build.gradle); echo "V=$v" >> "$GITHUB_ENV"

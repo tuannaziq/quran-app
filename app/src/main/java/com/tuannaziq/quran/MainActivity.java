@@ -79,6 +79,12 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** Follow the phone's own font size, plus the app's large text option. */
     void zoom() { web.getSettings().setTextZoom(Math.round(100 * getResources().getConfiguration().fontScale * (Store.on(this, "large", false) ? 1.25f : 1f))); }
     private void go(Intent i) {
+        if (i != null && "android.media.action.MEDIA_PLAY_FROM_SEARCH".equals(i.getAction())) { // "play Al-Mulk" by voice
+            String q = i.getStringExtra("query");
+            int s = q == null || q.isEmpty() ? Store.i(this, "lastS", 1) : PlayerService.find(this, q);
+            if (s > 0) startForegroundService(new Intent(this, PlayerService.class).setAction("open").putExtra("s", s).putExtra("a", q == null || q.isEmpty() ? Store.i(this, "lastA", 1) : 1));
+            i.setAction(Intent.ACTION_MAIN);
+        }
         String p = i == null ? null : i.getStringExtra("page");
         if (p != null && p.matches("[a-z0-9/]+")) { js("window.openPage&&openPage('" + p + "')"); i.removeExtra("page"); }
     }
