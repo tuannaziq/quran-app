@@ -1,0 +1,35 @@
+name: Athaan samples
+on:
+  push:
+    branches: ['samples-request']
+permissions:
+  contents: write
+jobs:
+  get:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Copy the openly licensed athaan recordings from Wikimedia Commons
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir o && cd o && git init -q -b athaan-samples
+          python3 - <<'P'
+          import json,urllib.parse,urllib.request,re
+          U={'User-Agent':'tuannaziq-quran-app/1.0 (https://github.com/tuannaziq/quran-app)'}
+          def api(**k):
+              k.update(format='json'); return json.load(urllib.request.urlopen(urllib.request.Request('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(k),headers=U),timeout=60))
+          T={}
+          for q in ('adhan','azan','athan','call to prayer mosque','fajr adhan','muezzin'):
+              for x in api(action='query',generator='search',gsrsearch=q+' filetype:audio|video',gsrnamespace=6,gsrlimit=40,prop='imageinfo',iiprop='url|extmetadata|size|mime').get('query',{}).get('pages',{}).values(): T[x['title']]=x['imageinfo'][0]
+          L=[]
+          for t,i in sorted(T.items()):
+              m=i['extmetadata']; g=lambda k:re.sub('<[^>]+>','',m.get(k,{}).get('value',''))[:160]
+              r=dict(title=t,licence=g('LicenseShortName'),author=g('Artist'),about=g('ImageDescription'),seconds=i.get('duration'),size=i['size'])
+              if re.match('CC BY |CC0|Public',r['licence']) and i['size']<60e6 and 80<(i.get('duration') or 0)<420 and re.search('ad?h?[zd]h?an|azan|athan|prayer|fajr',t+r['about'],re.I):
+                  r['file']=f'{len(L):02d}'+t[t.rfind('.'):]
+                  try: open(r['file'],'wb').write(urllib.request.urlopen(urllib.request.Request(i['url'],headers=U),timeout=200).read())
+                  except Exception as x: r['file']=str(x)
+              L.append(r)
+          json.dump(L,open('list.json','w'),ensure_ascii=False,indent=1)
+          P
+          for f in [0-9]*; do ffmpeg -v error -i "$f" -vn -ac 1 -c:a libopus -b:a 96k "a${f%.*}.opus" || true; rm "$f"; done
+          git add -A; git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Temporary samples"; git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" athaan-samples
