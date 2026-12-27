@@ -53,11 +53,13 @@ public class AthaanService extends Service {
             else startForeground(ID, note(p, min, test));
         } catch (RuntimeException e) { if (!test) Notif.prayer(this, p, min, "sound"); stopSelf(); return START_NOT_STICKY; }
         if (in == null || "stop".equals(in.getAction())) { end(); return START_NOT_STICKY; }
+        AudioFocusRequest old = focus; focus = null; // kept until the new one is in place, so the recitation does not start in between
         release();
         AudioAttributes at = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
         am = getSystemService(AudioManager.class);
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(at).setOnAudioFocusChangeListener(x -> { if (x < 0) end(); }).build();
-        am.requestAudioFocus(focus); // the recitation pauses and carries on afterwards
+        am.requestAudioFocus(focus);
+        if (old != null) am.abandonAudioFocusRequest(old); // the recitation pauses and carries on afterwards
         mp = new MediaPlayer();
         mp.setAudioAttributes(at);
         mp.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);

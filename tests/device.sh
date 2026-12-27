@@ -25,7 +25,7 @@ adb root >/dev/null; sleep 4; adb wait-for-device
 adb shell settings put global auto_time 0; adb shell settings put global auto_time_zone 0; adb shell cmd alarm set-timezone Asia/Colombo >/dev/null 2>&1; sleep 3
 adb shell am force-stop $P # so the app starts in the new time zone, as it would on a real phone
 adb shell am start -W -n $P/com.tuannaziq.quran.MainActivity >/dev/null; sleep 6; adb shell am start -n $P/com.tuannaziq.quran.MainActivity --es page verse/67/1 >/dev/null; sleep 5; tap 50 92 15
-adb shell cmd audio set-ringer-mode VIBRATE >/dev/null 2>&1
+adb shell cmd audio set-ringer-mode VIBRATE >/dev/null 2>&1; adb shell cmd audio set-volume 2 0 >/dev/null 2>&1 # not on ring
 adb shell am start -n $P/com.tuannaziq.quran.MainActivity --es page prayers >/dev/null; sleep 3
 adb shell "date 122718042026.20" >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null; sleep 2
 adb shell input keyevent 3; adb shell input keyevent 26; sleep 55
@@ -34,7 +34,7 @@ if grep -q AthaanService $O/vibrate-service.txt; then q="athaan played, wrong"; 
 if grep "$P" $O/vibrate-notification.txt | grep -q 'channel=prayer_'; then q="$q, reminder shown"; else fail=1; echo "::error title=Vibrate::No reminder on vibrate"; fi
 echo "::notice title=Maghrib on vibrate::$q. Mode: $(adb shell settings get global mode_ringer)"
 # Then on ring, at Isha (7:19 PM)
-adb shell cmd audio set-ringer-mode NORMAL >/dev/null 2>&1
+adb shell cmd audio set-ringer-mode NORMAL >/dev/null 2>&1; adb shell cmd audio set-volume 2 5 >/dev/null 2>&1
 adb shell "date 122719182026.20" >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null; sleep 57
 adb shell dumpsys media_session > $O/athaan-media.txt; adb shell dumpsys activity services $P > $O/athaan-service.txt; adb shell dumpsys audio > $O/audio.txt; when=$(adb shell date)
 adb shell input keyevent 26; sleep 2; adb shell input keyevent 82; sleep 1; adb shell cmd statusbar expand-notifications; sleep 3; shot 09-athaan; adb shell cmd statusbar collapse
