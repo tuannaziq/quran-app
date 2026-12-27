@@ -33,7 +33,9 @@ adb shell input keyevent 25; sleep 4; if adb shell dumpsys activity services $P 
 adb shell dumpsys media_session > $O/after-athaan.txt; quran2=$(grep -A6 "$P/quran" $O/after-athaan.txt | grep -m1 -o 'state=[A-Z]*([0-9])')
 echo "::notice title=Athaan test::Athaan $ath. Quran during it: ${quran1:-none}. Volume key $vol. Quran after it: ${quran2:-none}"
 for g in more masjids duas; do adb shell am start -n $P/com.tuannaziq.quran.MainActivity --es page $g >/dev/null; sleep 9; shot 10-$g; done
-case "$ath" in NOT*) fail=1;; esac
+case "$ath" in NOT*) fail=1
+  adb logcat -d > $O/log.txt
+  { grep -m3 -A7 "$P" <(adb shell dumpsys alarm | grep -A400 'pending alarms\|Pending alarm' ) | cut -c1-170 | head -12; echo ---; grep -iE "AthaanService|AlarmReceiver|BootReceiver|ForegroundService|startForeground|MediaPlayer.*(error|Error)|BroadcastQueue.*tuannaziq|Exception" $O/log.txt | grep -iE "tuannaziq|MediaPlayer|quran" | tail -14 | cut -c1-260; } | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g;s/^/::notice title=Athaan details::/';; esac
 adb logcat -d > $O/log.txt
 alarms=$(grep -c "tag=\*walarm\*:.*\|$P" $O/alarm.txt); state=$(grep -A25 "$P" $O/media.txt | grep -m1 -o 'state=[A-Z_]*([0-9])\|state=[0-9]*'); desc=$(grep -A40 "$P" $O/media.txt | grep -m1 -o 'description=.*')
 state2=$(grep -A25 "$P" $O/media-screen-off.txt | grep -m1 -o 'state=[A-Z_]*([0-9])\|state=[0-9]*'); desc2=$(grep -A40 "$P" $O/media-screen-off.txt | grep -m1 -o 'description=.*')
