@@ -12,9 +12,9 @@ No ads and no account. Built by Tuan Naziq Abdeen with Claude.
 </p>
 
 ## Download
-Get the latest APK from [Releases](https://github.com/tuannaziq/quran-app/releases). Open it on your phone, allow installing from your browser or file manager if asked, then tap Install. It needs Android 8 or newer.
+Get the APK from the [latest release](https://github.com/tuannaziq/quran-app/releases/latest). Open it on your phone, allow installing from your browser or file manager if asked, then tap Install. It needs Android 8 or newer.
 
-> **This is a test build.** The Sinhala and Tamil menus are drafts and have not yet been checked by fluent speakers, and the Arabic text still needs a final check by a hafiz against a printed Mushaf. The Sinhala and Tamil translations of the Quran are published ones, used word for word.
+> **Still being checked.** The Sinhala and Tamil menus are drafts and have not yet been checked by fluent speakers, and the Arabic text still needs a final check by a hafiz against a printed Mushaf. The Sinhala and Tamil translations of the Quran are published ones, used word for word.
 
 ## What it does
 **Quran**
@@ -66,4 +66,4 @@ The app has no tracking and no account. Your location is saved on your phone and
 ## Building
 Push to a branch whose name starts with `v`. GitHub fetches and checks the data, builds the app, tests it on a virtual phone and adds the APK to Releases. If any check fails, nothing is released.
 
-Test builds are signed with the public key in `app/test-only.keystore` and use their own package name. The final app will use a private key.
+Version 1.0 is signed with the public key in `app/test-only.keystore`, so only install the app from this page. A later version will move to a private key, and will need a fresh install.

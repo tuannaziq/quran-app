@@ -34,11 +34,12 @@ jobs:
           fi
           v=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" app/build.gradle); echo "V=$v" >> "$GITHUB_ENV"
           cp app/build/outputs/apk/release/app-release.apk "Quran.v$v.apk"; cp app/build/outputs/apk/androidTest/release/*.apk CarCheck.apk; sha256sum "Quran.v$v.apk"; ls -la *.apk
-      - name: Publish the test build
+      - name: Publish the release
+        if: "!contains(github.event.head_commit.message, '[test only]')"
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          gh release delete "v$V-test" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "v$V-test" "Quran.v$V.apk" --prerelease --target "$GITHUB_SHA" --title "Quran v$V (test build)" --notes-file RELEASE_NOTES.md
+          gh release delete "v$V" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "v$V" "Quran.v$V.apk" --latest --target "$GITHUB_SHA" --title "Quran v$V" --notes-file RELEASE_NOTES.md
       - name: Test on a virtual phone
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
