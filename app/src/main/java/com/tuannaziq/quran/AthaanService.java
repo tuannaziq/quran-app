@@ -24,6 +24,7 @@ import java.io.File;
 /** Plays the whole athaan at prayer time, with a Stop button. Volume keys silence it too. */
 public class AthaanService extends Service {
     static final int ID = 7;
+    static boolean sounding;
     private MediaPlayer mp;
     private MediaSession session;
     private AudioManager am;
@@ -71,6 +72,7 @@ public class AthaanService extends Service {
             else try (android.content.res.AssetFileDescriptor d = getAssets().openFd(p == 0 ? "athaan/fajr.m4a" : "athaan/makkah.m4a")) { mp.setDataSource(d.getFileDescriptor(), d.getStartOffset(), d.getLength()); }
             mp.prepare();
             mp.start();
+            sounding = true;
         } catch (Exception e) { if (!test) Notif.prayer(this, p, min, "sound"); end(); return START_NOT_STICKY; }
         session = new MediaSession(this, "athaan");
         session.setPlaybackToRemote(new VolumeProvider(VolumeProvider.VOLUME_CONTROL_RELATIVE, 10, 5) {
@@ -105,6 +107,7 @@ public class AthaanService extends Service {
         }
     };
     private void release() {
+        sounding = false;
         if (listening) { unregisterReceiver(volume); listening = false; }
         if (mp != null) { try { mp.release(); } catch (Exception ignored) { } mp = null; }
         if (session != null) { session.release(); session = null; }

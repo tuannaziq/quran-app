@@ -17,10 +17,16 @@ import org.json.JSONArray;
 public class CarCheck extends Instrumentation {
     private MediaBrowser b;
     private final StringBuilder out = new StringBuilder();
-    @Override public void onCreate(Bundle x) { super.onCreate(x); start(); }
+    private String ringer;
+    @Override public void onCreate(Bundle x) { super.onCreate(x); ringer = x == null ? null : x.getString("ringer"); start(); }
     @Override public void onStart() {
         super.onStart();
         Context c = getTargetContext();
+        if (ringer != null) { // only sets the phone to silent 0, vibrate 1 or ring 2 for the next test
+            android.media.AudioManager am = c.getSystemService(android.media.AudioManager.class);
+            am.setRingerMode(Integer.parseInt(ringer)); SystemClock.sleep(1000);
+            Bundle r = new Bundle(); r.putString(REPORT_KEY_STREAMRESULT, "ringer " + am.getRingerMode() + "\n"); finish(Activity.RESULT_OK, r); return;
+        }
         boolean ok = false;
         try {
             CountDownLatch up = new CountDownLatch(1);

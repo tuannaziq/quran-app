@@ -93,6 +93,12 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override protected void onResume() { super.onResume(); web.onResume(); Alarms.refresh(this); js("window.resumed&&resumed()"); if (System.currentTimeMillis() - moonCheck > 6 * 3600000L) { moonCheck = System.currentTimeMillis(); Bridge.fetchHijri(this); } if (compass) compass(true); }
     @Override protected void onPause() { sensors.unregisterListener(this); web.onPause(); super.onPause(); }
     @Override protected void onDestroy() { web.destroy(); web = null; super.onDestroy(); }
+    /** While the app is open, one press of a volume key stops the athaan. */
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        int k = e.getKeyCode();
+        if (AthaanService.sounding && (k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN || k == android.view.KeyEvent.KEYCODE_VOLUME_UP)) { stopService(new Intent(this, AthaanService.class)); return true; }
+        return super.dispatchKeyEvent(e);
+    }
     @Override public void onBackPressed() { web.evaluateJavascript("window.back?back():false", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
 
     void pickAthaan(boolean fajr) {
