@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Quran</string>
+    <string name="w_next">Next prayer</string>
+    <string name="w_today">Today\'s prayer times</string>
+    <string name="w_verse">Verse of the day</string>
+    <string name="w_playing">Now playing</string>
+    <string name="play">Play or pause</string>
+    <string name="prev">Previous verse</string>
+    <string name="next">Next verse</string>
+    <string name="arabic">Arabic verse</string>
+</resources>

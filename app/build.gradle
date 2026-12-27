@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.tuannaziq.quran'
+    compileSdk 35
+    defaultConfig {
+        applicationId System.getenv('SIGN_PASS') ? 'com.tuannaziq.quran' : 'com.tuannaziq.quran.test'
+        minSdk 26
+        targetSdk 35
+        versionCode 9
+        versionName '0.9.0'
+        testInstrumentationRunner 'com.tuannaziq.quran.CarCheck'
+    }
+    testBuildType 'release'
+    signingConfigs {
+        // Test key only, public on purpose so test builds can update each other.
+        // The final app uses a different package name and a private key.
+        if (System.getenv('SIGN_PASS')) { live { storeFile file(System.getenv('SIGN_FILE')); storePassword System.getenv('SIGN_PASS'); keyAlias 'quran'; keyPassword System.getenv('SIGN_PASS') } }
+        testing { storeFile file('test-only.keystore'); storePassword 'testonly'; keyAlias 'test'; keyPassword 'testonly' }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig System.getenv('SIGN_PASS') ? signingConfigs.live : signingConfigs.testing }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError true; checkReleaseBuilds true; disable 'MissingTranslation','SetJavaScriptEnabled','OldTargetApi','GradleDependency','AndroidGradlePluginVersion' }
+    androidResources { noCompress 'json', 'm4a' }
+}

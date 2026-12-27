@@ -1,0 +1,19 @@
+.gradle/
+build/
+local.properties
+__pycache__/
+*.apk
+data-report.txt
+# Built by tools/build_data.py on every build
+app/src/main/assets/data/ar/
+app/src/main/assets/data/en/
+app/src/main/assets/data/si/
+app/src/main/assets/data/ta/
+app/src/main/assets/data/t/
+app/src/main/assets/data/names/
+app/src/main/assets/data/counts.json
+app/src/main/assets/data/reciters.json
+app/src/main/assets/data/sources.json
+app/src/main/assets/data/hijri-sri-lanka.json
+app/src/main/assets/data/hadith.json
+app/src/main/assets/athaan/
