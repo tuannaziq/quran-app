@@ -1,6 +1,8 @@
 # Quran
 
-A Quran app for Android phones, in English, Sinhala and Tamil. Listen with each verse highlighted as it is recited, see exact prayer times for where you are, hear the athaan, find the Qibla and follow the Islamic calendar.
+**For Android phones only, for now. It does not work on iPhone.**
+
+A Quran app in English, Sinhala and Tamil. Listen with each verse highlighted as it is recited, see exact prayer times for where you are, hear the athaan, find the Qibla and follow the Islamic calendar.
 
 No ads and no account. Built by Tuan Naziq Abdeen with Claude.
 
@@ -21,7 +23,7 @@ Get the APK from the [latest release](https://github.com/tuannaziq/quran-app/rel
 * Six reciters, with the verse being recited highlighted and its translation below
 * English, Sinhala and Tamil translations included, and more than 120 others to download
 * Plays in the background and on the lock screen, and can be downloaded to use offline
-* Works with Android Auto
+* Plays through your car's screen, if the car supports Android Auto
 
 **Prayer**
 * Prayer times for your location, using the All Ceylon Jamiyyathul Ulama timetable in Sri Lanka and the usual method for your country elsewhere
@@ -43,8 +45,10 @@ If an update seems to be missing, or you have a concern about anything in the ap
 ## Questions and mistakes
 Please [open an issue](https://github.com/tuannaziq/quran-app/issues). If it is about a verse, translation or prayer time, include the surah and verse, or the place and date.
 
-## Android Auto
-Apps from outside the Play Store are hidden in Android Auto at first. To show this one:
+## Using it on your car's screen
+Many newer cars can show phone apps on their built in screen. On Android phones this is called Android Auto, and it lets you choose a surah or reciter without touching your phone. In any other car, you can still play through Bluetooth like any audio.
+
+Apps from outside the Play Store are hidden on the car screen at first. To show this one:
 1. On your phone, open the Android Auto settings and tap **Version and permission info** ten times.
 2. Open the three dot menu, choose **Developer settings** and turn on **Unknown sources**.
 3. Reconnect to the car.

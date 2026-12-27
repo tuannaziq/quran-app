@@ -1,0 +1,17 @@
+name: Release notes
+on:
+  push:
+    branches: ['v*']
+    paths: ['RELEASE_NOTES.md']
+permissions:
+  contents: write
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Update the text of the current release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          v=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" app/build.gradle)
+          gh release edit "v$v" --notes-file RELEASE_NOTES.md || echo "No release for $v yet"
