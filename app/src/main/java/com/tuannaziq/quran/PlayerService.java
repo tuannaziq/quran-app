@@ -2,7 +2,6 @@ package com.tuannaziq.quran;
 
 import android.app.Notification;
 import android.app.PendingIntent;
-import android.app.Service;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -13,23 +12,30 @@ import android.content.pm.ServiceInfo;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
+import android.media.MediaDescription;
 import android.media.MediaMetadata;
 import android.media.MediaPlayer;
+import android.media.browse.MediaBrowser;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
-import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.service.media.MediaBrowserService;
 import java.io.File;
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Recitation that carries on in the background and with the screen locked. */
-public class PlayerService extends Service {
+/** Recitation that carries on in the background and with the screen locked, and can be browsed from Android Auto. */
+public class PlayerService extends MediaBrowserService {
     private static PlayerService live;
     private static String error = "";
 
@@ -64,7 +70,7 @@ public class PlayerService extends Service {
         JSONObject o = new JSONObject();
         try {
             PlayerService p = live;
-            o.put("playing", p != null && p.want).put("loading", p != null && p.want && !p.ready).put("stage", p == null ? 2 : p.stage)
+            o.put("active", p != null && p.mp != null).put("playing", p != null && p.want).put("loading", p != null && p.want && !p.ready).put("stage", p == null ? 2 : p.stage)
              .put("s", p == null ? Store.i(c, "lastS", 1) : p.surah).put("a", p == null ? Store.i(c, "lastA", 1) : p.ayah)
              .put("pos", p != null && p.ready && p.stage == 2 ? p.mp.getCurrentPosition() : 0)
              .put("dur", p != null && p.ready && p.stage == 2 ? p.mp.getDuration() : 0).put("error", error);
@@ -72,7 +78,55 @@ public class PlayerService extends Service {
         return o;
     }
 
-    @Override public IBinder onBind(Intent i) { return null; }
+    private boolean car;
+    @Override public boolean onUnbind(Intent i) { car = false; return super.onUnbind(i); }
+
+    // Android Auto: a list of surahs and a list of reciters
+    private static final String AUTO = "com.google.android.projection.gearhead", ASSISTANT = "com.google.android.googlequicksearchbox";
+    @Override public BrowserRoot onGetRoot(String client, int uid, Bundle hints) {
+        if (client.equals(AUTO)) car = true;
+        else if (!client.equals(ASSISTANT) && !client.equals(getPackageName())) return null;
+        return new BrowserRoot("root", null);
+    }
+    @Override public void onLoadChildren(String parent, Result<List<MediaBrowser.MediaItem>> r) {
+        List<MediaBrowser.MediaItem> l = new ArrayList<>();
+        try {
+            if (parent.equals("root")) { l.add(item("surahs", Store.t(this, "surahs"), null, false)); l.add(item("reciters", Store.t(this, "reciter"), null, false)); }
+            else if (parent.equals("surahs")) {
+                JSONArray n = new JSONArray(Store.asset(this, "data/counts.json"));
+                int s = Store.i(this, "lastS", 0);
+                if (s > 0) l.add(item("last", Store.t(this, "continue").replace("{x}", Store.surahName(this, s) + " " + s + ":" + Store.i(this, "lastA", 1)), reciterName(this), true));
+                for (int i = 1; i <= 114; i++) l.add(item("s" + i, i + ". " + Store.surahName(this, i), Store.t(this, "n_verses").replace("{n}", "" + n.getInt(i - 1)), true));
+            } else if (parent.equals("reciters")) {
+                JSONArray a = new JSONArray(Store.asset(this, "data/reciters.json"));
+                for (int i = 0; i < a.length(); i++) l.add(item("r" + a.getJSONObject(i).getString("id"), a.getJSONObject(i).getString("name"), null, true));
+            }
+        } catch (JSONException ignored) { }
+        r.sendResult(l);
+    }
+    private static MediaBrowser.MediaItem item(String id, String title, String sub, boolean play) {
+        return new MediaBrowser.MediaItem(new MediaDescription.Builder().setMediaId(id).setTitle(title).setSubtitle(sub).build(), play ? MediaBrowser.MediaItem.FLAG_PLAYABLE : MediaBrowser.MediaItem.FLAG_BROWSABLE);
+    }
+    /** From the car: the service must be started as well as bound, or it would end when the car lets go. */
+    private void begin(int s, int a) {
+        try { startForegroundService(new Intent(this, PlayerService.class).setAction("open").putExtra("s", s).putExtra("a", a)); }
+        catch (IllegalStateException e) { start(s, a); }
+    }
+    private static String plain(String s) { return Normalizer.normalize(s, Normalizer.Form.NFD).toLowerCase(Locale.ROOT).replaceAll("\\b(surah?|surat|sura)\\b|[^\\p{L}\\p{Nd}]|\\p{M}", ""); }
+    /** "Play Al-Mulk": the surah whose English name or number was said, or 0. */
+    static int find(Context c, String said) {
+        String q = plain(said), n = said.replaceAll("\\D", "");
+        if (!n.isEmpty() && n.length() < 4) { int i = Integer.parseInt(n); return i >= 1 && i <= 114 ? i : 0; }
+        if (q.length() < 2) return 0;
+        try {
+            JSONArray e = new JSONArray(Store.asset(c, "data/names/en.json"));
+            for (int pass = 0; pass < 2; pass++) for (int i = 1; i <= 114; i++) {
+                String full = plain(e.getString(i - 1)), bare = plain(e.getString(i - 1).replaceFirst("^[A-Za-z]{1,3}-", ""));
+                if (pass == 0 ? q.equals(full) || q.equals(bare) : bare.length() > 3 && q.contains(bare)) return i;
+            }
+        } catch (JSONException ignored) { }
+        return 0;
+    }
 
     @Override public void onCreate() {
         super.onCreate();
@@ -87,7 +141,16 @@ public class PlayerService extends Service {
         }, h).build();
         session = new MediaSession(this, "quran");
         session.setCallback(new MediaSession.Callback() {
-            @Override public void onPlay() { play(); }
+            @Override public void onPlay() { if (mp == null) begin(surah, ayah); else play(); }
+            @Override public void onPlayFromMediaId(String id, Bundle x) {
+                if (id.startsWith("r")) Store.put(PlayerService.this, "reciter", id.substring(1));
+                if (id.startsWith("s")) begin(Integer.parseInt(id.substring(1)), 1); else begin(surah, ayah);
+            }
+            @Override public void onPlayFromSearch(String q, Bundle x) {
+                if (q == null || q.trim().isEmpty()) { onPlay(); return; }
+                int s = find(PlayerService.this, q);
+                if (s > 0) begin(s, 1); // nothing else is played if the surah was not understood
+            }
             @Override public void onPause() { pause(); }
             @Override public void onStop() { stopAll(); }
             @Override public void onSkipToNext() { verse(ayah + 1); }
@@ -96,6 +159,8 @@ public class PlayerService extends Service {
         });
         session.setSessionActivity(Notif.open(this, "player"));
         session.setActive(true);
+        setSessionToken(session.getSessionToken());
+        describe();
     }
 
     @Override public int onStartCommand(Intent in, int flags, int id) {
@@ -233,7 +298,10 @@ public class PlayerService extends Service {
         want = false; noisy(false); release();
         if (Build.VERSION.SDK_INT >= 26) am.abandonAudioFocusRequest(focus);
         Notif.nm(this).cancel(Notif.VERSE);
+        describe();
         stopForeground(STOP_FOREGROUND_REMOVE);
+        Notif.nm(this).cancel(Notif.PLAYER); // also when it was left behind by a pause
+        Widgets.playing(this);
         stopSelf();
     }
     /** Pause when headphones are unplugged or Bluetooth drops. */
@@ -249,6 +317,13 @@ public class PlayerService extends Service {
     /** Surah and verse to the lock screen, Now Bar, Bluetooth, notifications and widget. */
     private void publish() {
         Store.put(this, "lastS", "" + surah); Store.put(this, "lastA", "" + ayah);
+        describe();
+        String title = Store.surahName(this, surah) + " " + surah + ":" + ayah;
+        if (want) foreground(); else Notif.show(this, Notif.PLAYER, notification());
+        if (want && Store.on(this, "verseNotif", true)) Notif.show(this, Notif.VERSE, Notif.verse(this, "verse", title, surah, ayah, "player"));
+        Widgets.playing(this);
+    }
+    private void describe() {
         String title = Store.surahName(this, surah) + " " + surah + ":" + ayah;
         long dur = 0, pos = 0;
         try { if (mp != null && ready && stage == 2) { dur = mp.getDuration(); pos = mp.getCurrentPosition(); } } catch (IllegalStateException ignored) { }
@@ -256,11 +331,8 @@ public class PlayerService extends Service {
             .putString(MediaMetadata.METADATA_KEY_ARTIST, reciterName(this)).putString(MediaMetadata.METADATA_KEY_ALBUM, Store.surahName(this, surah))
             .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art()).putLong(MediaMetadata.METADATA_KEY_DURATION, dur > 0 ? dur : -1).build());
         session.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
-            | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_STOP)
+            | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_STOP | PlaybackState.ACTION_PLAY_FROM_MEDIA_ID | PlaybackState.ACTION_PLAY_FROM_SEARCH)
             .setState(!want ? PlaybackState.STATE_PAUSED : ready ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_BUFFERING, pos, want && ready ? 1f : 0f).build());
-        if (want) foreground(); else Notif.show(this, Notif.PLAYER, notification());
-        if (want && Store.on(this, "verseNotif", true)) Notif.show(this, Notif.VERSE, Notif.verse(this, "verse", title, surah, ayah, "player"));
-        Widgets.playing(this);
     }
     private Bitmap art;
     private Bitmap art() { if (art == null) art = BitmapFactory.decodeResource(getResources(), R.drawable.art); return art; }
@@ -283,7 +355,8 @@ public class PlayerService extends Service {
             .addAction(act(R.drawable.ic_next, "next_verse", "next"))
             .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1, 2)).build();
     }
-    @Override public void onTaskRemoved(Intent i) { if (!want) stopAll(); }
+    /** Closing the app from recent apps stops the recitation, unless a car is using it. */
+    @Override public void onTaskRemoved(Intent i) { if (!car) stopAll(); }
     @Override public void onDestroy() {
         noisy(false); release(); gen++;
         session.release(); live = null;

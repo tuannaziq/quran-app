@@ -72,8 +72,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         setContentView(web);
         web.loadUrl(HOME);
         Alarms.refresh(this);
-        Bridge.fetchHijri(this);
     }
+    private long moonCheck;
     private void pushInsets() { js(String.format(Locale.US, "window.insets&&insets(%.1f,%.1f,%.1f,%.1f)", top, right, bottom, left)); }
     void js(String s) { runOnUiThread(() -> { if (web != null) web.evaluateJavascript(s, null); }); }
     /** Follow the phone's own font size, plus the app's large text option. */
@@ -84,7 +84,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); go(i); }
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); zoom(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); Alarms.refresh(this); js("window.resumed&&resumed()"); if (compass) compass(true); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); Alarms.refresh(this); js("window.resumed&&resumed()"); if (System.currentTimeMillis() - moonCheck > 6 * 3600000L) { moonCheck = System.currentTimeMillis(); Bridge.fetchHijri(this); } if (compass) compass(true); }
     @Override protected void onPause() { sensors.unregisterListener(this); web.onPause(); super.onPause(); }
     @Override protected void onDestroy() { web.destroy(); web = null; super.onDestroy(); }
     @Override public void onBackPressed() { web.evaluateJavascript("window.back?back():false", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }

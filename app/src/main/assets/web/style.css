@@ -101,3 +101,9 @@ html[lang=si] .big,html[lang=ta] .big{font-size:36px;letter-spacing:0}
 @media (min-width:800px){#page{font-size:32px}.play #page,.play #tr,.play .ctl{width:calc(100% - 24px);max-width:900px;margin-inline:auto}}
 .seg{display:flex;gap:8px;margin-top:8px}.seg button{flex:1;min-height:48px;border-radius:16px;background:var(--mint);font-weight:600;padding:6px 10px}.seg [aria-pressed=true]{background:var(--y);font-weight:700}
 .set small{color:var(--mute)}.pill{flex:none}
+#mini{flex:none;display:flex;align-items:center;gap:2px;background:var(--g);color:var(--page);padding:4px calc(8px + var(--r)) 4px calc(18px + var(--l))}
+#mini[hidden]{display:none}
+#mini .g1{flex:1;min-width:0;min-height:52px;text-align:start}
+#mini b,#mini small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mini small{color:var(--soft)}
+[hidden]{display:none!important}

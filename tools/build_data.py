@@ -109,7 +109,7 @@ def reciter(r, ar):
             if not a[i-1] < a[i] < a[i+1] and a[i-1] < b[i-1] < a[i+1]: a[i] = b[i-1]; fixed.append(f'{s}:{i+1}')
         if len(a) > 2 and a[-1] <= a[-2] < b[-2]: a[-1] = b[-2]; fixed.append(f'{s}:{len(a)}')  # same for the last verse
         wrong = [f'{s}:{i+1} {a[i-1]}>{a[i]}' for i in range(1, len(a)) if a[i] <= a[i-1]]
-        if wrong: return s, None, f'{len(wrong)} timings out of order {wrong[:4]}'
+        if wrong: return s, None, f'{len(wrong)} timings out of order {wrong[:4]}, last three starts {a[-3:]} ends {b[-3:]} words {[(q[0], q[1], q[2]) for q in (t[-2].get('segments') or [])[-2:] if len(q) > 2]} {[q[:3] for q in (t[-1].get('segments') or [])[:2]]}'
         if fixed: note(f'{name}: start taken from the end of the verse before for {fixed}')
         if a[0] < 0 or any(y <= x for x, y in zip(a, a[1:])): return s, None, 'timings out of order'
         u = f['audio_url'].replace('http://', 'https://')

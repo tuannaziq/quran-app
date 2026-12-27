@@ -28,12 +28,12 @@ jobs:
           echo "31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26  /tmp/gradle.zip" | sha256sum -c
           unzip -q /tmp/gradle.zip -d /tmp
           set -o pipefail
-          if ! /tmp/gradle-8.10.2/bin/gradle --no-daemon assembleRelease lintRelease 2>&1 | tee /tmp/build.log; then
+          if ! /tmp/gradle-8.10.2/bin/gradle --no-daemon assembleRelease assembleReleaseAndroidTest lintRelease 2>&1 | tee /tmp/build.log; then
             grep -E "error:|Error:|^e: |What went wrong|FAILED|> " /tmp/build.log | head -25 | cut -c1-300 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g;s/^/::error title=Build::/'
             exit 1
           fi
           v=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" app/build.gradle); echo "V=$v" >> "$GITHUB_ENV"
-          cp app/build/outputs/apk/release/app-release.apk "Quran.v$v.apk"; sha256sum "Quran.v$v.apk"; ls -la *.apk
+          cp app/build/outputs/apk/release/app-release.apk "Quran.v$v.apk"; cp app/build/outputs/apk/androidTest/release/*.apk CarCheck.apk; sha256sum "Quran.v$v.apk"; ls -la *.apk
       - name: Test on a virtual phone
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm

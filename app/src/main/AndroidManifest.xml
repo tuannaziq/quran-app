@@ -22,7 +22,10 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden|fontScale|uiMode">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
-        <service android:name=".PlayerService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
+        <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/car"/>
+        <service android:name=".PlayerService" android:exported="true" android:foregroundServiceType="mediaPlayback">
+            <intent-filter><action android:name="android.media.browse.MediaBrowserService"/></intent-filter>
+        </service>
         <service android:name=".AthaanService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
         <receiver android:name=".AlarmReceiver" android:exported="false"/>
         <receiver android:name=".BootReceiver" android:exported="true">

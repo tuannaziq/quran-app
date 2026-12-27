@@ -35,7 +35,7 @@ start(){
 },
 async surahs(){
  const s=+g('lastS','0'),a=g('lastA','1'),v=JSON.parse(Native.votd());
- app.innerHTML=`<div class="scroll"><div class="head"><div class="w"><h1>${t('surahs')}</h1>${s?`<button class="cta" style="margin-top:14px" data-a="resume"><span>${t('continue',{x:e(name(s))+' '+s+':'+a})}</span>${so(PLAY,24)}</button>`:''}<input class="search" type="search" placeholder="${t('find_surah')}" aria-label="${t('find_surah')}"></div></div><div class="w"><button class="vod" data-a="open:${v[0]}:${v[1]}"><span class="lab">${t('votd')}</span><div class="ar" lang="ar" id="va"></div><div id="vt" dir="auto"></div><div class="src">${e(name(v[0]))} ${v[0]}:${v[1]}</div></button><div class="list" id="ls"></div></div></div>`;
+ app.innerHTML=`<div class="scroll"><div class="head"><div class="w"><h1>${t('surahs')}</h1>${s?`<button class="cta" style="margin-top:14px" data-a="resume" id="cont"><span>${t('continue',{x:e(name(s))+' '+s+':'+a})}</span>${so(PLAY,24)}</button>`:''}<input class="search" type="search" placeholder="${t('find_surah')}" aria-label="${t('find_surah')}"></div></div><div class="w"><button class="vod" data-a="open:${v[0]}:${v[1]}"><span class="lab">${t('votd')}</span><div class="ar" lang="ar" id="va"></div><div id="vt" dir="auto"></div><div class="src">${e(name(v[0]))} ${v[0]}:${v[1]}</div></button><div class="list" id="ls"></div></div></div>`;
  const n=N.count=N.count||await load('counts.json')||[],en=await load('names/en.json')||[];
  const draw=q=>{q=q.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu,'');$('#ls').innerHTML=n.map((c,i)=>[c,i]).filter(([c,i])=>!q||String(i+1)===q||(name(i+1)+'|'+en[i]).toLowerCase().replace(/[^\p{L}\p{M}\p{N}|]/gu,'').includes(q)).map(([c,i])=>`<button class="row" data-a="open:${i+1}:1"><span class="num">${i+1}</span><span class="g1"><b>${e(name(i+1))}</b><small>${t('n_verses',{n:c})}</small></span><span class="ar" lang="ar">${N.ar?e(N.ar[i]):''}</span></button>`).join('')};
  draw('');app.querySelector('.search').oninput=x=>draw(x.target.value);
@@ -50,7 +50,7 @@ async player(){
  <div id="tr"><div class="lab" id="tl"></div><div id="tx" dir="auto"></div></div>
  <div class="ctl"><input type="range" min="0" max="1000" value="0" aria-label="${t('play')}"><div class="ts"><span id="t0">0:00</span><span id="rn"></span><span id="t1">0:00</span></div>
  <div class="btns">${ib('verses',ic('list'),t('choose_verse'))}${ib('prev',so(REW,26),t('prev_verse'))}<button class="pp" data-a="toggle" aria-label="${t('play')}"></button>${ib('next',so(FWD,26),t('next_verse'))}${ib('reciters',ic('user'),t('choose_reciter'))}</div></div></div>`;
- N.tr=y;N.len=x.length;shown='';N.pick=N.jump||(st.s===s?st.a:1);N.jump=0;N.err='';
+ N.tr=y;N.len=x.length;shown='';N.pick=N.jump||(st.s===s?st.a:1);if(st.active&&st.s===s&&!N.jump)N.started=s;N.jump=0;N.err='';
  const sl=app.querySelector('input');sl.oninput=()=>{N.drag=true;sl.style.setProperty('--p',sl.value/10+'%')};sl.onchange=()=>{N.drag=false;if(N.dur)Native.seek(sl.value/1000*N.dur)};
  const r=(await load('reciters.json')||[]).find(z=>z.id===g('reciter','7'));$('#rn').textContent=r?r.name:'';dlIcon();tick();timer=setInterval(tick,200);
 },
@@ -104,7 +104,7 @@ async more(){
  <h2 class="sec">${t('reminders')}</h2>${K.map(k=>sel('m_'+k,t(k),['athaan','sound','vibrate','silent','off'].map(m=>[m,t(m)]),g('m_'+k,'athaan'))).join('')}<h2 class="sec">${t('athaan')}</h2>${[0,1].map(f=>{const o=Native.ownAthaan(!!f);return `<div class="set"><span><b>${t(f?'ath_fajr':'athaan')}</b><br><small>${o?t('ath_own'):f?'Malmö Mosque':t('ath_makkah')}</small></span><button class="pill" data-a="ath:${f}">${t('test')}</button></div><button class="set" data-a="${o?'athreset':'athown'}:${f}"><span>${t(o?'ath_reset':'ath_choose')}</span>${ic('next',18)}</button>`}).join('')}${sw('athaanAlways',t('ath_always'),true)}<p class="note">${t('ath_note')}</p>${sw('countdown',t('countdown'),true)}${sw('votd',t('votd_on'),true)}${sw('jumuah',t('jumuah_on'),true)}${sw('kahf',t('kahf'),true)}
  <h2 class="sec">${t('iq_after')}</h2>${K.map(k=>sel('iq_'+k,t(k),[...Array(13)].map((_,i)=>[i*5,i*5]),g('iq_'+k,{fajr:30,maghrib:10}[k]||15))).join('')}<p class="note">${t('iq_note')}</p>
  <h2 class="sec">${t('place')}</h2><button class="set" data-a="locate"><span>${e(d.place||t('set_place'))}</span><b style="color:var(--g)">${t('update_place')}</b></button>${d.lanka?sel('zone',t('zone'),[['',t('auto')],...Object.keys(zones).sort().map(z=>[z,zones[z]])],g('zone')):sw('hanafi',t('hanafi'),false)}${sel('hijriAdj',t('hijri_adj'),[-2,-1,0,1,2].map(x=>[x,x>0?'+'+x:x]),g('hijriAdj','0'))}
- <h2 class="sec">${t('about')}</h2><div class="note" lang="en">Quran ${e(Native.version())}, test build. Built by Tuan Naziq Abdeen with Claude.<br><br>Arabic text: King Fahd Complex encoding, Hafs. Checked against a second copy in every build.<br>${tr.map(x=>e(src[x].credit)).join('<br>')}<br>Recitation and verse timings: quran.com and QuranicAudio. A'udhu billah: EveryAyah.<br>Everyday duas: HadeethEnc.com.<br>More translations: quran.com. Masjids: © OpenStreetMap contributors. Your location is only sent when you open the masjid list.<br>Athaan: "Adhan, Great Mosque of Mecca, Jan 21, 2013" by Seyfula Islam. Fajr: Malmö Mosque, 19 August 2012, by Islamic Center Malmö. Both CC BY 3.0, via Wikimedia Commons, trimmed and levelled.<br>Prayer times in Sri Lanka: All Ceylon Jamiyyathul Ulama timetable. This is not an official ACJU app.<br>Fonts: Amiri, Figtree, Noto Sans (SIL Open Font License).</div></div></div>`;
+ <h2 class="sec">${t('about')}</h2><div class="note" lang="en">Quran ${e(Native.version())}, test build. Built by Tuan Naziq Abdeen with Claude.<br><br>Arabic text: King Fahd Complex encoding, Hafs. Checked against a second copy in every build.<br>${tr.map(x=>e(src[x].credit)).join('<br>')}<br>Recitation and verse timings: quran.com and QuranicAudio. A'udhu billah: EveryAyah.<br>Everyday duas: HadeethEnc.com.<br>More translations: quran.com. Masjids: © OpenStreetMap contributors. Your location is only sent when you open the masjid list.<br>Athaan: "Adhan, Great Mosque of Mecca, Jan 21, 2013" by Seyfula Islam. Fajr: Malmö Mosque, 19 August 2012, by Islamic Center Malmö. Both CC BY 3.0, via Wikimedia Commons, trimmed and levelled.<br>Prayer times in Sri Lanka: All Ceylon Jamiyyathul Ulama timetable. This is not an official ACJU app.<br>Fonts: Amiri, Figtree, Noto Sans (SIL Open Font License).<br><br>Hijri dates: in Sri Lanka each new month follows the announced moon sighting. After an announcement at the end of the month the calendar is updated online and the app picks it up by itself, with no new install. If a month has not been updated, or you have a concern about anything in the app, please ask at github.com/tuannaziq/quran-app/issues.</div></div></div>`;
  app.querySelector('.scroll').scrollTop=y;
 }};
 let zones={};
@@ -122,6 +122,15 @@ function tick(){
  if(st.dl===String(sur)){const x=app.querySelector('[data-a=dl]');x.innerHTML=`<b style="font-size:13px">${st.pct}%</b>`;N.dling=true}else if(N.dling){N.dling=false;dlIcon()}
  if(st.error&&st.error!==N.err)toast(t(st.error));N.err=st.error;
 }
+// Controls at the bottom of every main screen while something is playing or paused
+let mk='';
+function mini(){
+ const m=$('#mini'),st=JSON.parse(Native.state()),show=st.active&&!$('#nav').hidden,c=$('#cont');if(c)c.hidden=!!st.active;
+ if(m.hidden!==!show){m.hidden=!show;mk=''}if(!show)return;
+ const k=[st.s,st.a,st.playing,L,g('reciter','7')].join();if(k===mk)return;mk=k;
+ m.innerHTML=`<button class="g1" data-a="nowp"><b>${e(name(st.s))} ${st.s}:${st.a}</b><small>${e((N.recs||[]).filter(r=>r.id===g('reciter','7')).map(r=>r.name)[0]||'')}</small></button>${ib('mtog',so(st.playing?PAUSE:PLAY,26),t(st.playing?'pause':'play'))}${ib('mstop',ic('x',22),t('stop'))}`;
+}
+setInterval(()=>{if(!document.hidden)mini()},400);
 const have=()=>JSON.parse(Native.downloaded()).includes(sur);
 function dlIcon(){const b=app.querySelector('[data-a=dl]');if(b){b.innerHTML=ic(have()?'ok':'down');b.setAttribute('aria-label',t(have()?'downloaded':'download'))}}
 window.gotMasjids=l=>{if(cur!=='masjids')return;const b=`<button class="cta mint" style="margin-top:14px" data-a="maps"><span>${t('in_maps')}</span></button>`;N.ms=(l||[]).sort((a,b)=>a[1]-b[1]).slice(0,60);
@@ -151,6 +160,7 @@ const acts={
  async lang(l){Native.set('lang',l);Native.set('trans',l);await lang(l);stepNext()},
  allow(){step===3?Native.askBattery():Native.ask(step===1?'location':'notifications')},skip(){stepNext()},
  back(){window.back()},close:closeSheet,none(){},
+ nowp(){const s=JSON.parse(Native.state());sur=s.s;N.jump=0;push('player')},mtog(){Native.player('toggle');setTimeout(mini,150)},mstop(){N.started=0;Native.player('stop');setTimeout(mini,150)},
  resume(){sur=+g('lastS','1');N.jump=+g('lastA','1');push('player')},
  open(s,a){sur=+s;N.jump=+a;push('player')},
  toggle(){const st=JSON.parse(Native.state());if(st.s===sur&&(st.playing||N.started===sur&&st.dur))Native.player('toggle');else start(N.pick)},
@@ -178,4 +188,4 @@ document.addEventListener('click',x=>{
  const a=x.target.closest('[data-a]');if(a){const [f,...r]=a.dataset.a.split(':');acts[f](...r)}
 });
 document.addEventListener('change',async x=>{const k=x.target.dataset&&x.target.dataset.s;if(!k)return;Native.set(k,x.target.value);if(k==='lang'){/^d/.test(g('trans','en'))||Native.set('trans',x.target.value);await lang(x.target.value);nav()}pages.more()});
-(async()=>{W=await (await fetch('/words.json')).json();zones=(await load('acju-zones.json')||{zones:{}}).zones;await lang(g('lang','en'));if(g('done')){Native.allowed('location')&&!g('lat')&&Native.locate();go('surahs')}else go('start')})();
+(async()=>{W=await (await fetch('/words.json')).json();zones=(await load('acju-zones.json')||{zones:{}}).zones;N.recs=await load('reciters.json')||[];await lang(g('lang','en'));if(g('done')){Native.allowed('location')&&!g('lat')&&Native.locate();go('surahs')}else go('start')})();
