@@ -1,10 +1,56 @@
 # Quran
 
-A Quran app for Android with live verse highlighting, exact prayer times, reminders, a Qibla finder and an Islamic calendar. In English, Sinhala and Tamil.
+A Quran app for Android phones, in English, Sinhala and Tamil. Listen with each verse highlighted as it is recited, see exact prayer times for where you are, hear the athaan, find the Qibla and follow the Islamic calendar.
 
-Built by Tuan Naziq Abdeen with Claude.
+No ads and no account. Built by Tuan Naziq Abdeen with Claude.
 
-**Status:** test build. The Sinhala and Tamil menus are drafts and still need checking by fluent speakers.
+<p>
+<img src="docs/mini.png" width="190" alt="Surah list with playback controls">
+<img src="docs/prayers.png" width="190" alt="Prayer times">
+<img src="docs/calendar.png" width="190" alt="Islamic calendar">
+<img src="docs/qibla.png" width="190" alt="Qibla finder">
+</p>
+
+## Download
+Get the latest APK from [Releases](https://github.com/tuannaziq/quran-app/releases). Open it on your phone, allow installing from your browser or file manager if asked, then tap Install. It needs Android 8 or newer.
+
+> **This is a test build.** The Sinhala and Tamil menus are drafts and have not yet been checked by fluent speakers, and the Arabic text still needs a final check by a hafiz against a printed Mushaf. The Sinhala and Tamil translations of the Quran are published ones, used word for word.
+
+## What it does
+**Quran**
+* Six reciters, with the verse being recited highlighted and its translation below
+* English, Sinhala and Tamil translations included, and more than 120 others to download
+* Plays in the background and on the lock screen, and can be downloaded to use offline
+* Works with Android Auto
+
+**Prayer**
+* Prayer times for your location, using the All Ceylon Jamiyyathul Ulama timetable in Sri Lanka and the usual method for your country elsewhere
+* The full athaan when your phone is on ring, or a sound, vibration or silent reminder, set for each prayer
+* Iqamah times you can adjust, and a live countdown to the next prayer
+* Qibla finder and nearby masjids
+
+**Every day**
+* Islamic calendar with important dates
+* Verse of the day, Jumu'ah reminder and a reminder to read Al-Kahf
+* Duas from the Quran and authentic hadith, with their sources
+* Four home screen widgets
+
+## Hijri calendar updates
+In Sri Lanka each new Hijri month follows the announced moon sighting. If the announcement changes a date, the calendar is updated online at the end of the month and the app picks it up by itself, with no new install. Months that have not been announced are marked as expected.
+
+If an update seems to be missing, or you have a concern about anything in the app, please ask.
+
+## Questions and mistakes
+Please [open an issue](https://github.com/tuannaziq/quran-app/issues). If it is about a verse, translation or prayer time, include the surah and verse, or the place and date.
+
+## Android Auto
+Apps from outside the Play Store are hidden in Android Auto at first. To show this one:
+1. On your phone, open the Android Auto settings and tap **Version and permission info** ten times.
+2. Open the three dot menu, choose **Developer settings** and turn on **Unknown sources**.
+3. Reconnect to the car.
+
+## Privacy
+The app has no tracking and no account. Your location is saved on your phone and used in two other places: your phone's own location service looks up the name of your town, and OpenStreetMap's search service receives it when you open the nearby masjid list.
 
 ## Sources
 * **Arabic text:** Hafs, King Fahd Complex encoding. Every build checks it against a recorded fingerprint and against QuranEnc.com.
@@ -21,5 +67,3 @@ Built by Tuan Naziq Abdeen with Claude.
 Push to a branch whose name starts with `v`. GitHub fetches and checks the data, builds the app, tests it on a virtual phone and adds the APK to Releases. If any check fails, nothing is released.
 
 Test builds are signed with the public key in `app/test-only.keystore` and use their own package name. The final app will use a private key.
-
-Found a mistake in a verse, translation or prayer time? Please open an issue.
