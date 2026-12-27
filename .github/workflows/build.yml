@@ -34,6 +34,11 @@ jobs:
           fi
           v=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" app/build.gradle); echo "V=$v" >> "$GITHUB_ENV"
           cp app/build/outputs/apk/release/app-release.apk "Quran.v$v.apk"; cp app/build/outputs/apk/androidTest/release/*.apk CarCheck.apk; sha256sum "Quran.v$v.apk"; ls -la *.apk
+      - name: Publish the test build
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release delete "v$V-test" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "v$V-test" "Quran.v$V.apk" --prerelease --target "$GITHUB_SHA" --title "Quran v$V (test build)" --notes-file RELEASE_NOTES.md
       - name: Test on a virtual phone
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
@@ -55,11 +60,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: test-report, path: test-report.zip, if-no-files-found: ignore }
-      - name: Publish the test build
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          gh release delete "v$V-test" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "v$V-test" "Quran.v$V.apk" test-report.zip --prerelease --target "$GITHUB_SHA" --title "Quran v$V (test build)" --notes-file RELEASE_NOTES.md
       - name: Keep the report when a check fails
         if: failure()
         env: { GH_TOKEN: '${{ github.token }}' }

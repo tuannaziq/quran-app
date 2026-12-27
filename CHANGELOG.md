@@ -8,7 +8,6 @@
 * The verse notification now names the surah and verse. The prayer countdown is put back whenever the app is opened.
 * The recitation pauses for the athaan or a call, then carries on.
 * Pause, play and stop at the bottom of every main screen while the Quran is playing.
-* Closing the app from recent apps now stops the recitation.
 * Android Auto: choose a surah or a reciter from the car screen, or ask for a surah by voice.
 
 ## 0.1.0 test build, 27 December 2026
