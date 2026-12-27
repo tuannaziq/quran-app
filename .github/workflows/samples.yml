@@ -11,7 +11,7 @@ jobs:
       - name: Copy the openly licensed athaan recordings from Wikimedia Commons
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          mkdir o && cd o && git init -q -b athaan-samples
+          sudo apt-get update -qq; sudo apt-get install -yqq ffmpeg >/dev/null; mkdir o && cd o && git init -q -b athaan-samples
           python3 - <<'P'
           import json,urllib.parse,urllib.request,re
           U={'User-Agent':'tuannaziq-quran-app/1.0 (https://github.com/tuannaziq/quran-app)'}
@@ -24,7 +24,7 @@ jobs:
           for t,i in sorted(T.items()):
               m=i['extmetadata']; g=lambda k:re.sub('<[^>]+>','',m.get(k,{}).get('value',''))[:160]
               r=dict(title=t,licence=g('LicenseShortName'),author=g('Artist'),about=g('ImageDescription'),seconds=i.get('duration'),size=i['size'])
-              if re.match('CC BY |CC0|Public',r['licence']) and i['size']<60e6 and 80<(i.get('duration') or 0)<420 and re.search('ad?h?[zd]h?an|azan|athan|prayer|fajr',t+r['about'],re.I):
+              if re.match('CC BY[ -]|CC0|Public',r['licence']) and i['size']<300e6 and 80<(i.get('duration') or 0)<420 and re.search('ad?h?[zd]h?an|azan|athan|prayer|fajr',t+r['about'],re.I):
                   r['file']=f'{len(L):02d}'+t[t.rfind('.'):]
                   try: open(r['file'],'wb').write(urllib.request.urlopen(urllib.request.Request(i['url'],headers=U),timeout=200).read())
                   except Exception as x: r['file']=str(x)
