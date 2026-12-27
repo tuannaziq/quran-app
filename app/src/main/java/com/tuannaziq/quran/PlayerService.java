@@ -295,7 +295,7 @@ public class PlayerService extends MediaBrowserService {
         ready = false;
     }
     private void stopAll() {
-        want = false; noisy(false); release();
+        want = false; resumeAfterCall = false; noisy(false); release();
         if (Build.VERSION.SDK_INT >= 26) am.abandonAudioFocusRequest(focus);
         Notif.nm(this).cancel(Notif.VERSE);
         describe();

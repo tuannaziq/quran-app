@@ -60,3 +60,12 @@ jobs:
         run: |
           gh release delete "v$V-test" --yes --cleanup-tag 2>/dev/null || true
           gh release create "v$V-test" "Quran.v$V.apk" test-report.zip --prerelease --target "$GITHUB_SHA" --title "Quran v$V (test build)" --notes-file RELEASE_NOTES.md
+      - name: Keep the report when a check fails
+        if: failure()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release delete failed-check --yes --cleanup-tag 2>/dev/null || true
+          gh release create failed-check test-report.zip --prerelease --target "$GITHUB_SHA" --title "Report of a failed check, no app" --notes "For fixing only. Removed when the next build passes."
+      - name: Clear old reports
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release delete failed-check --yes --cleanup-tag 2>/dev/null || true

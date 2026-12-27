@@ -3,8 +3,10 @@ package com.tuannaziq.quran;
 import android.app.Notification;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.graphics.drawable.Icon;
 import android.media.AudioAttributes;
@@ -33,7 +35,7 @@ public class AthaanService extends Service {
     static boolean start(Context c, int prayer, int minutes, boolean test) {
         AudioManager a = c.getSystemService(AudioManager.class);
         if (a.getMode() != AudioManager.MODE_NORMAL) return false; // never during a call
-        if (!test && !Store.on(c, "athaanAlways", true) && a.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) return false;
+        if (!test && !Store.on(c, "athaanAlways", false) && a.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) return false;
         try {
             c.startForegroundService(new Intent(c, AthaanService.class).putExtra("i", prayer).putExtra("min", minutes).putExtra("test", test));
             return true;
@@ -78,6 +80,11 @@ public class AthaanService extends Service {
             @Override public void onPause() { end(); }
         });
         session.setActive(true);
+        if (!listening) { // some phones change the volume instead of telling the session
+            IntentFilter v = new IntentFilter("android.media.VOLUME_CHANGED_ACTION");
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(volume, v, Context.RECEIVER_EXPORTED); else registerReceiver(volume, v);
+            listening = true;
+        }
         return START_NOT_STICKY;
     }
     private Notification note(int p, int min, boolean test) {
@@ -89,7 +96,14 @@ public class AthaanService extends Service {
             .setContentIntent(Notif.open(this, "prayers"))
             .addAction(new Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_pause), Store.t(this, "stop"), stop).build()).build();
     }
+    private boolean listening;
+    private final BroadcastReceiver volume = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            if (i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_VALUE", 0) != i.getIntExtra("android.media.EXTRA_PREV_VOLUME_STREAM_VALUE", 0)) end();
+        }
+    };
     private void release() {
+        if (listening) { unregisterReceiver(volume); listening = false; }
         if (mp != null) { try { mp.release(); } catch (Exception ignored) { } mp = null; }
         if (session != null) { session.release(); session = null; }
         if (focus != null) { am.abandonAudioFocusRequest(focus); focus = null; }
