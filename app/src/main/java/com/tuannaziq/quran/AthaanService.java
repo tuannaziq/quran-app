@@ -41,6 +41,7 @@ public class AthaanService extends Service {
     }
     @Override public IBinder onBind(Intent i) { return null; }
 
+    @android.annotation.SuppressLint("MissingOnPlayFromSearch") // this session only stops the athaan; PlayerService answers voice search
     @Override public int onStartCommand(Intent in, int f, int id) {
         int p = in == null ? 4 : in.getIntExtra("i", 4), min = in == null ? 0 : in.getIntExtra("min", 0);
         boolean test = in != null && in.getBooleanExtra("test", false);
