@@ -1,6 +1,8 @@
 **For Android phones only, for now. It does not work on iPhone.**
 
-The first release of Quran, in English, Sinhala and Tamil.
+Quran, in English, Sinhala and Tamil.
+
+**New in 1.0.1:** clear studio recordings of the athaan, complete from start to finish. The one in 1.0 ended before the last words, so please update.
 
 **To install:** download the APK below, open it on your phone and tap Install. It needs Android 8 or newer. If you have an earlier build, it updates in place.
 

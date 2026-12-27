@@ -61,7 +61,7 @@ The app has no tracking and no account. Your location is saved on your phone and
 * **Translations and Sinhala and Tamil surah names:** [QuranEnc.com](https://quranenc.com), used word for word. Saheeh International, Rowwad Translation Center (Sinhala) and Omar Sharif (Tamil).
 * **Recitation and verse timings:** [quran.com](https://quran.com) and QuranicAudio. A'udhu billah from EveryAyah.
 * **Everyday duas:** [HadeethEnc.com](https://hadeethenc.com), full hadith with source and grade.
-* **Athaan:** "Adhan, Great Mosque of Mecca, Jan 21, 2013" by Seyfula Islam, and "Eid al-Fitr Fajr azan at Malmö Mosque, 19 August 2012" by Islamic Center Malmö. Both [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), via Wikimedia Commons, trimmed and levelled.
+* **Athaan:** recited by Ahmed Al-Kourdi, and for Fajr by Ahmed Nawaf Al-Majlad. Both were published by [IslamWeb](https://www.islamweb.net), which allows its material to be used without profit if it is named as the source ([fatwa 379009](https://www.islamweb.net/en/fatwa/379009/)). The volume was levelled and nothing else was changed. The recordings remain the property of IslamWeb and the reciters, and may not be used commercially.
 * **Nearby masjids:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
 * **Prayer times in Sri Lanka:** All Ceylon Jamiyyathul Ulama timetable. This is an independent app, not an official ACJU app.
 * **Hijri dates in Sri Lanka:** `hijri/sri-lanka.json`, updated after each announced moon sighting. Months not yet announced are marked expected.
@@ -70,4 +70,4 @@ The app has no tracking and no account. Your location is saved on your phone and
 ## Building
 Push to a branch whose name starts with `v`. GitHub fetches and checks the data, builds the app, tests it on a virtual phone and adds the APK to Releases. If any check fails, nothing is released.
 
-Version 1.0 is signed with the public key in `app/test-only.keystore`, so only install the app from this page. A later version will move to a private key, and will need a fresh install.
+The app is currently signed with the public key in `app/test-only.keystore`, so only install the app from this page. A later version will move to a private key, and will need a fresh install.

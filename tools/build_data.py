@@ -124,15 +124,16 @@ def reciter(r, ar):
     note(f'{name}: {good} of 114 surahs, audhu {audhu or "none"}')
     return {'id': rid, 'name': name, 'audhu': audhu} if good >= 100 else None
 
-HADITH = [('h_eating', [5431, 4828, 5882], []), ('h_sleep', [65060, 6076, 6034, 6167], []), ('h_morning', [5490, 5503, 6093, 6082], []),
-          ('h_home', [], [303, 306]), ('h_travel', [5937, 5932], []), ('h_hard', [], [307]), ('h_dhikr', [5475, 5507, 6211], []), ('h_general', [5482, 5485, 5487, 5488, 5502, 5915, 3596], [])]
+# Every one of these was read before it was added. Nothing is picked automatically.
+HADITH = [('h_eating', [4828, 5882]), ('h_sleep', [65060, 6076, 6034, 6167]), ('h_morning', [5490, 5503, 6093, 6082]),
+          ('h_home', [3037, 3504, 8294, 65092]), ('h_travel', [5937, 5932]), ('h_hard', [5473, 4949, 5141]), ('h_dhikr', [5475, 5507, 6211]),
+          ('h_general', [5482, 5485, 5487, 5488, 5502, 5915, 3596])]
 
 def hadith():
     H = 'https://hadeethenc.com/api/v1/hadeeths/'
     out, seen = [], set()
     clean = lambda x: re.sub(r'\s*\[\d+\]', '', x or '').strip()
-    for topic, ids, cats in HADITH:
-        for c in cats: ids = ids + [int(x['id']) for x in get(f'{H}list/?language=en&category_id={c}&page=1&per_page=30')['data']]
+    for topic, ids in HADITH:
         items = []
         for i in ids:
             if i in seen: continue

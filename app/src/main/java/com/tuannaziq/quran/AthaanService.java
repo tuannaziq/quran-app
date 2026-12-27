@@ -69,7 +69,7 @@ public class AthaanService extends Service {
         try {
             File own = own(this, p == 0);
             if (own.exists()) mp.setDataSource(own.getPath());
-            else try (android.content.res.AssetFileDescriptor d = getAssets().openFd(p == 0 ? "athaan/fajr.m4a" : "athaan/makkah.m4a")) { mp.setDataSource(d.getFileDescriptor(), d.getStartOffset(), d.getLength()); }
+            else try (android.content.res.AssetFileDescriptor d = getAssets().openFd(p == 0 ? "athaan/fajr.m4a" : "athaan/main.m4a")) { mp.setDataSource(d.getFileDescriptor(), d.getStartOffset(), d.getLength()); }
             mp.prepare();
             mp.start();
             sounding = true;

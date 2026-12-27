@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1, 27 December 2026
+* New studio recordings of the athaan: Ahmed Al-Kourdi, and Ahmed Nawaf Al-Majlad for Fajr. The recording in 1.0 ended before the last words.
+* While the app is open, one press of a volume key stops the athaan.
+* Two duas were removed. One had a misspelled transliteration at its source, and one was meant for battle.
+
 ## 1.0, 27 December 2026
 First release.
 * The full athaan at prayer time, from Masjid al-Haram, with a separate Fajr recording. It sounds when the phone is on ring, and stops with a button or a volume key. On vibrate the phone vibrates with the reminder instead. You can test it, or choose your own recording.
