@@ -1,5 +1,6 @@
 {
  "en": {
+  "p_live": "Countdown in the status bar and Now Bar",
   "next_in": "{x} in",
   "hide": "Hide",
   "widgets": "Home screen widget",
@@ -197,6 +198,7 @@
   "h_general": "Every day"
  },
  "si": {
+  "p_live": "තත්ත්ව තීරුවේ සහ Now Bar හි ගණන් කිරීම",
   "next_in": "{x}",
   "hide": "සඟවන්න",
   "widgets": "මුල් තිරයේ විජට්",
@@ -394,6 +396,7 @@
   "h_general": "දිනපතා"
  },
  "ta": {
+  "p_live": "நிலைப் பட்டியிலும் Now Bar இலும் கவுண்ட்டவுன்",
   "next_in": "{x}",
   "hide": "மறை",
   "widgets": "முகப்புத் திரை விட்ஜெட்",

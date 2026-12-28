@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1, 28 December 2026
+* New big home screen widget: the day in Arabic, both dates, a live countdown and all of today's prayer times. Choose a page look or a see through look in the app's settings.
+* In the last hour before each prayer, the countdown shows in the status bar, and in the Now Bar on Samsung phones. It needs Android 16 or newer, and One UI 8 or newer on Samsung. Older phones keep the usual countdown.
+* Widget dates now change right after midnight.
+
 ## 1.0.1, 27 December 2026
 * New studio recordings of the athaan: Ahmed Al-Kourdi, and Ahmed Nawaf Al-Majlad for Fajr. The recording in 1.0 ended before the last words.
 * While the app is open, one press of a volume key stops the athaan.

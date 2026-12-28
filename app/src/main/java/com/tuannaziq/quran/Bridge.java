@@ -9,6 +9,7 @@ import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -54,6 +55,7 @@ final class Bridge {
             case "notifications": return Notif.nm(a).areNotificationsEnabled();
             case "battery": return a.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(a.getPackageName());
             case "exact": return Alarms.canExact(a);
+            case "live": return Build.VERSION.SDK_INT < 36 || Notif.nm(a).canPostPromotedNotifications();
             default: return false;
         }
     }
@@ -62,6 +64,11 @@ final class Bridge {
     @JavascriptInterface public void askBattery() { open(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + a.getPackageName()))); }
     @JavascriptInterface public void appSettings() { open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.getPackageName()))); }
     @JavascriptInterface public void notificationSettings() { open(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, a.getPackageName())); }
+    /** Whether this phone can show live notifications at all (Android 16 and newer). */
+    @JavascriptInterface public boolean hasLive() { return Build.VERSION.SDK_INT >= 36; }
+    @JavascriptInterface public void liveSettings() {
+        if (Build.VERSION.SDK_INT < 36 || !open(new Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, a.getPackageName()))) notificationSettings();
+    }
     private boolean open(Intent i) {
         try { a.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; } catch (Exception e) { return false; }
     }

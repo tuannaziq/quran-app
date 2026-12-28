@@ -101,7 +101,7 @@ async more(){
  const tr=['en','si','ta'].filter(x=>src[x]);
  app.innerHTML=`<div class="scroll"><div class="head"><div class="w"><h1>${t('settings')}</h1></div></div><div class="w list">${t('draft')&&L!=='en'?`<p class="warn">${t('draft')}</p>`:''}
  ${sel('lang',t('language'),[['en','English'],['si','සිංහල'],['ta','தமிழ்']],L)}${sel('trans',t('translation'),[...tr.map(x=>[x,src[x].label]),...own().map(x=>['d'+x[0],x[2]])],g('trans','en'))}<button class="set" data-a="moretr"><span>${t('more_tr')}</span>${ic('next',18)}</button>${sel('reciter',t('reciter'),rec.map(r=>[r.id,r.name]),g('reciter','7'))}${sw('large',t('large'),false)}${sw('audhu',t('audhu'),true)}${sw('autonext',t('autonext'),false)}${sw('verseNotif',t('verseNotif'),true)}
- <h2 class="sec">${t('perms')}</h2>${pm('location',t('p_location'),'app')}${pm('notifications',t('p_notif'),'nset')}${pm('battery',t('p_battery'),'bat')}
+ <h2 class="sec">${t('perms')}</h2>${pm('location',t('p_location'),'app')}${pm('notifications',t('p_notif'),'nset')}${pm('battery',t('p_battery'),'bat')}${Native.hasLive()?pm('live',t('p_live'),'lset'):''}
  <h2 class="sec">${t('reminders')}</h2>${K.map(k=>sel('m_'+k,t(k),['athaan','sound','vibrate','silent','off'].map(m=>[m,t(m)]),g('m_'+k,'athaan'))).join('')}<h2 class="sec">${t('athaan')}</h2>${[0,1].map(f=>{const o=Native.ownAthaan(!!f);return `<div class="set"><span><b>${t(f?'ath_fajr':'athaan')}</b><br><small>${o?t('ath_own'):f?'Ahmed Nawaf Al-Majlad':'Ahmed Al-Kourdi'}</small></span><button class="pill" data-a="ath:${f}">${t('test')}</button></div><button class="set" data-a="${o?'athreset':'athown'}:${f}"><span>${t(o?'ath_reset':'ath_choose')}</span>${ic('next',18)}</button>`}).join('')}${sw('athaanAlways',t('ath_always'),false)}<p class="note">${t('ath_note')}</p>${sw('countdown',t('countdown'),true)}${sw('votd',t('votd_on'),true)}${sw('jumuah',t('jumuah_on'),true)}${sw('kahf',t('kahf'),true)}
  <h2 class="sec">${t('widgets')}</h2><button class="set" data-a="wadd"><span>${t('w_add')}</span>${ic('next',18)}</button>${sw('bigGlass',t('w_glass'),false)}
  <h2 class="sec">${t('iq_after')}</h2>${K.map(k=>sel('iq_'+k,t(k),[...Array(13)].map((_,i)=>[i*5,i*5]),g('iq_'+k,{fajr:30,maghrib:10}[k]||15))).join('')}<p class="note">${t('iq_note')}</p>
@@ -180,7 +180,7 @@ const acts={
  mode(k){const m=['athaan','sound','vibrate','silent','off'];Native.set('m_'+k,m[(m.indexOf(g('m_'+k,'athaan'))+1)%5]);toast(t(k)+': '+t(g('m_'+k,'athaan')));pages.prayers()},
  dt(x){$('#dq').hidden=x!=='q';$('#ds').hidden=x!=='s';app.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a==='dt:'+x));app.querySelector('.scroll').scrollTop=0},
  cal(n){calMove(+n)},sw(k,d){Native.set(k,on(k,d==='1')?'0':'1');pages.more()},
- app(){Native.appSettings()},nset(){Native.notificationSettings()},
+ app(){Native.appSettings()},nset(){Native.notificationSettings()},lset(){Native.liveSettings()},
  bat(){sheet(t('p_battery'),`<p class="note" style="font-size:16px">${t('p_battery_why')}</p><button class="cta" style="justify-content:center" data-a="bat1">${t('allow')}</button><p class="note" style="font-size:16px">${t('battery_how')}</p><button class="cta mint" data-a="app">${t('open_settings')}</button>`)},bat1(){closeSheet();Native.askBattery()}
 };
 function step1(n){const st=JSON.parse(Native.state());if(st.playing&&st.s===sur)Native.player(n>0?'next':'prev');else{N.started=0;N.pick=Math.max(1,Math.min(N.len,N.pick+n));shown=''}}

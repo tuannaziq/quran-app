@@ -81,6 +81,16 @@ final class Notif {
         l.draw(new Canvas(b));
         return b;
     }
+    /** The day of the week for the big widget, trimmed to its ink so that it can be shown large. */
+    static Bitmap day(Context c, String text, int color) {
+        Bitmap b = arabic(c, text, (int) dp(c, 300), dp(c, 60), color, 1);
+        if (b == null) return null;
+        int w = b.getWidth(), h = b.getHeight(), l = w, r = 0, t = h, m = 0;
+        int[] p = new int[w * h];
+        b.getPixels(p, 0, w, 0, 0, w, h);
+        for (int i = 0; i < p.length; i++) if (p[i] >>> 24 != 0) { int x = i % w, y = i / w; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); m = Math.max(m, y); }
+        return r < l ? b : Bitmap.createBitmap(b, l, t, r - l + 1, m - t + 1);
+    }
     static float dp(Context c, float v) { return v * c.getResources().getDisplayMetrics().density; }
 
     static Notification verse(Context c, String channel, String title, int s, int a, String page) {
@@ -105,7 +115,9 @@ final class Notif {
         long now = System.currentTimeMillis();
         Times.Next n = Store.on(c, "countdown", true) ? Times.next(c, now) : null;
         if (n == null || Store.s(c, "liveHide", "").equals("" + n.at)) { nm(c).cancel(COUNTDOWN); return; }
-        if (Build.VERSION.SDK_INT >= 36 && n.at - now <= LIVE + 5000 && nm(c).canPostPromotedNotifications()) { live(c, n, now); return; }
+        if (Build.VERSION.SDK_INT >= 36 && n.at - now <= LIVE + 5000) {
+            try { live(c, n, now); return; } catch (RuntimeException e) { android.util.Log.w("Quran", "Live countdown not accepted", e); } // some phones may refuse it: the usual countdown is shown instead
+        }
         String name = Store.t(c, Times.KEYS[n.index]);
         show(c, COUNTDOWN, new Notification.Builder(c, "countdown").setSmallIcon(R.drawable.ic_stat).setColor(GREEN)
             .setContentTitle(name + "  " + Times.clock(c, n.minutes)).setContentText(Store.t(c, "next_prayer"))

@@ -28,14 +28,14 @@ Get the APK from the [latest release](https://github.com/tuannaziq/quran-app/rel
 **Prayer**
 * Prayer times for your location, using the All Ceylon Jamiyyathul Ulama timetable in Sri Lanka and the usual method for your country elsewhere
 * The full athaan when your phone is on ring, or a sound, vibration or silent reminder, set for each prayer
-* Iqamah times you can adjust, and a live countdown to the next prayer
+* Iqamah times you can adjust, and a live countdown to the next prayer, also in the status bar and Samsung's Now Bar on newer phones
 * Qibla finder and nearby masjids
 
 **Every day**
 * Islamic calendar with important dates
 * Verse of the day, Jumu'ah reminder and a reminder to read Al-Kahf
 * Duas from the Quran and authentic hadith, with their sources
-* Four home screen widgets
+* Five home screen widgets, including a big one with both dates and all prayer times
 
 ## Hijri calendar updates
 In Sri Lanka each new Hijri month follows the announced moon sighting. If the announcement changes a date, the calendar is updated online at the end of the month and the app picks it up by itself, with no new install. Months that have not been announced are marked as expected.

@@ -32,7 +32,7 @@ adb shell am start -n $P/com.tuannaziq.quran.MainActivity --es page prayers >/de
 adb shell "date 122717472026.28" >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null; sleep 5
 adb shell input keyevent 3; sleep 2; shot 14-status; adb shell cmd statusbar expand-notifications; sleep 3; shot 15-live; adb shell cmd statusbar collapse; adb shell dumpsys notification --noredact > $O/live.txt
 if grep -A40 "pkg=$P" $O/live.txt | grep -q PROMOTED_ONGOING; then live="promoted"; else live="NOT promoted"; fi
-echo "::notice title=Live countdown::$live. $(grep -A3 "pkg=$P" $O/live.txt | grep -m2 -oE 'channel=[a-z]*|flags=[A-Z_|]*' | tr '\n' ' ')"
+echo "::notice title=Live countdown::$live, on channel $(grep "id=4 " $O/live.txt | grep -o 'channel=[a-z]*' | head -1). $(grep -A3 "pkg=$P" $O/live.txt | grep -m2 -oE 'channel=[a-z]*|flags=[A-Z_|]*' | tr '\n' ' ')"
 adb shell "date 122718042026.20" >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null; sleep 2
 adb shell input keyevent 3; adb shell input keyevent 26; sleep 55
 adb shell dumpsys activity services $P > $O/vibrate-service.txt; adb shell dumpsys notification --noredact > $O/vibrate-notification.txt

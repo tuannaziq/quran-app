@@ -43,7 +43,7 @@ public final class Widgets {
         v.setOnClickPendingIntent(R.id.root, Notif.open(c, "prayers"));
         LocalDate d = LocalDate.now(Times.zone(c));
         Locale l = Locale.forLanguageTag(Store.s(c, "lang", "en"));
-        v.setImageViewBitmap(R.id.ar, Notif.arabic(c, DAY[d.getDayOfWeek().getValue() - 1], (int) Notif.dp(c, 260), Notif.dp(c, 44), glass ? Notif.YELLOW : Notif.GREEN, 1));
+        v.setImageViewBitmap(R.id.ar, Notif.day(c, DAY[d.getDayOfWeek().getValue() - 1], glass ? Notif.YELLOW : Notif.GREEN));
         String day = d.getDayOfWeek().getDisplayName(TextStyle.FULL_STANDALONE, l), place = Store.s(c, "place", "");
         v.setTextViewText(R.id.a, place.isEmpty() ? day : day + ", " + place);
         v.setTextViewText(R.id.g1, "" + d.getDayOfMonth());
