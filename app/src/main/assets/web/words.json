@@ -1,5 +1,10 @@
 {
  "en": {
+  "next_in": "{x} in",
+  "hide": "Hide",
+  "widgets": "Home screen widget",
+  "w_add": "Add the big widget",
+  "w_glass": "See through big widget",
   "choose_lang": "Choose your language",
   "change_later": "You can change this anytime in Settings.",
   "p_location": "Your location",
@@ -192,6 +197,11 @@
   "h_general": "Every day"
  },
  "si": {
+  "next_in": "{x}",
+  "hide": "සඟවන්න",
+  "widgets": "මුල් තිරයේ විජට්",
+  "w_add": "විශාල විජට් එක එක් කරන්න",
+  "w_glass": "විශාල විජට් එක විනිවිද පෙනෙන ලෙස",
   "choose_lang": "භාෂාව තෝරන්න",
   "change_later": "ඔබට මෙය ඕනෑම විටෙක සැකසුම් තුළ වෙනස් කළ හැක.",
   "p_location": "ඔබගේ ස්ථානය",
@@ -384,6 +394,11 @@
   "h_general": "දිනපතා"
  },
  "ta": {
+  "next_in": "{x}",
+  "hide": "மறை",
+  "widgets": "முகப்புத் திரை விட்ஜெட்",
+  "w_add": "பெரிய விட்ஜெட்டைச் சேர்",
+  "w_glass": "பெரிய விட்ஜெட் பின்னணி தெரியும்படி",
   "choose_lang": "மொழியைத் தேர்ந்தெடுக்கவும்",
   "change_later": "இதை எப்போது வேண்டுமானாலும் அமைப்புகளில் மாற்றலாம்.",
   "p_location": "உங்கள் இருப்பிடம்",

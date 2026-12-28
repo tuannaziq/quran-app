@@ -2,6 +2,8 @@
     <string name="app_name">Quran</string>
     <string name="w_next">Next prayer</string>
     <string name="w_today">Today\'s prayer times</string>
+    <string name="w_big">Day and prayer times</string>
+    <string name="arabic_day">Day of the week in Arabic</string>
     <string name="w_verse">Verse of the day</string>
     <string name="w_playing">Now playing</string>
     <string name="play">Play or pause</string>

@@ -28,6 +28,11 @@ adb install -g CarCheck.apk >/dev/null 2>&1; mode1=$(ringer 1)
 adb shell am force-stop $P # so the app starts in the new time zone, as it would on a real phone
 adb shell am start -W -n $P/com.tuannaziq.quran.MainActivity >/dev/null; sleep 6; adb shell am start -n $P/com.tuannaziq.quran.MainActivity --es page verse/67/1 >/dev/null; sleep 5; tap 50 92 15
 adb shell am start -n $P/com.tuannaziq.quran.MainActivity --es page prayers >/dev/null; sleep 3
+# The last hour before Maghrib: the live countdown in the status bar
+adb shell "date 122717472026.28" >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null; sleep 5
+adb shell input keyevent 3; sleep 2; shot 14-status; adb shell cmd statusbar expand-notifications; sleep 3; shot 15-live; adb shell cmd statusbar collapse; adb shell dumpsys notification --noredact > $O/live.txt
+if grep -A40 "pkg=$P" $O/live.txt | grep -q PROMOTED_ONGOING; then live="promoted"; else live="NOT promoted"; fi
+echo "::notice title=Live countdown::$live. $(grep -A3 "pkg=$P" $O/live.txt | grep -m2 -oE 'channel=[a-z]*|flags=[A-Z_|]*' | tr '\n' ' ')"
 adb shell "date 122718042026.20" >/dev/null; adb shell am broadcast -a android.intent.action.TIME_SET >/dev/null; sleep 2
 adb shell input keyevent 3; adb shell input keyevent 26; sleep 55
 adb shell dumpsys activity services $P > $O/vibrate-service.txt; adb shell dumpsys notification --noredact > $O/vibrate-notification.txt
@@ -56,6 +61,9 @@ if adb install -g CarCheck.apk >/dev/null 2>&1; then adb shell am instrument -w 
 echo "::notice title=Android Auto::$(tr '\n' ' ' < $O/car.txt | cut -c1-600)"
 grep -q PASS $O/car.txt || { fail=1; echo "::error title=Android Auto::Check did not pass"; }
 case "$closed" in *stopped) ;; *) echo "::notice title=Closed::The recitation did not stop";; esac
+adb shell "date 122717472026.28" >/dev/null; w=$(adb shell am instrument -w -e widget 1 $P.test/com.tuannaziq.quran.CarCheck | grep -o "widget .*" | head -1); echo "::notice title=Big widget::${w:-no answer}"
+case "$w" in *drawn*) ;; *) fail=1; echo "::error title=Big widget::$w";; esac
+for f in $(adb shell ls /data/data/$P/files | tr -d '\r' | grep widget-); do adb exec-out cat /data/data/$P/files/$f > $O/$f; done
 for g in more masjids duas; do adb shell am start -n $P/com.tuannaziq.quran.MainActivity --es page $g >/dev/null; sleep 9; shot 10-$g; done
 case "$ath" in NOT*) fail=1; echo "::error title=Athaan::The athaan did not start at prayer time"
   adb logcat -d > $O/log.txt

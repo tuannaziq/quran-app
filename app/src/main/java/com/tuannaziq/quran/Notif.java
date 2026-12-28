@@ -11,6 +11,8 @@ import android.graphics.Canvas;
 import android.graphics.Typeface;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
+import android.os.Build;
+import android.os.Bundle;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextDirectionHeuristics;
@@ -31,6 +33,7 @@ final class Notif {
         ch(n, "player", Store.t(c, "ch_player"), NotificationManager.IMPORTANCE_LOW, 0);
         ch(n, "verse", Store.t(c, "ch_verse"), NotificationManager.IMPORTANCE_LOW, 0);
         ch(n, "countdown", Store.t(c, "ch_countdown"), NotificationManager.IMPORTANCE_LOW, 0);
+        ch(n, "live", Store.t(c, "ch_countdown") + ", Now Bar", NotificationManager.IMPORTANCE_DEFAULT, 3); // never makes a sound
         ch(n, "athaan", Store.t(c, "athaan"), NotificationManager.IMPORTANCE_HIGH, 3);
         ch(n, "daily", Store.t(c, "ch_daily"), NotificationManager.IMPORTANCE_DEFAULT, 0);
         ch(n, "prayer_sound", Store.t(c, "ch_prayer") + ": " + Store.t(c, "sound"), NotificationManager.IMPORTANCE_HIGH, 1);
@@ -96,13 +99,34 @@ final class Notif {
         try { nm(c).notify(id, n); } catch (SecurityException ignored) { }
     }
 
+    static final long LIVE = 60 * 60000L; // the last hour before a prayer
+
     static void countdown(Context c) {
-        Times.Next n = Store.on(c, "countdown", true) ? Times.next(c, System.currentTimeMillis()) : null;
-        if (n == null) { nm(c).cancel(COUNTDOWN); return; }
+        long now = System.currentTimeMillis();
+        Times.Next n = Store.on(c, "countdown", true) ? Times.next(c, now) : null;
+        if (n == null || Store.s(c, "liveHide", "").equals("" + n.at)) { nm(c).cancel(COUNTDOWN); return; }
+        if (Build.VERSION.SDK_INT >= 36 && n.at - now <= LIVE + 5000 && nm(c).canPostPromotedNotifications()) { live(c, n, now); return; }
         String name = Store.t(c, Times.KEYS[n.index]);
         show(c, COUNTDOWN, new Notification.Builder(c, "countdown").setSmallIcon(R.drawable.ic_stat).setColor(GREEN)
             .setContentTitle(name + "  " + Times.clock(c, n.minutes)).setContentText(Store.t(c, "next_prayer"))
             .setWhen(n.at).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
+            .setOngoing(true).setOnlyAlertOnce(true).setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(open(c, "prayers")).build());
+    }
+    /** Android 16 Live Update: the status bar, and the Now Bar on Samsung phones. Only this standard style is allowed there. */
+    @android.annotation.TargetApi(36)
+    private static void live(Context c, Times.Next n, long now) {
+        int k = n.index == 0 ? 0 : n.index - 1; // 0 Fajr to 4 Isha
+        int[] t = Times.forDay(c, n.day);
+        long before = k == 0 || t == null ? n.at - 8 * LIVE : Times.millis(c, n.day, t[k == 1 ? 0 : n.index - 1]);
+        Notification.ProgressStyle bar = new Notification.ProgressStyle().setProgress(k * 100 + (int) Math.max(0, Math.min(99, 100 * (now - before) / Math.max(1, n.at - before))));
+        for (int i = 0; i < 5; i++) bar.addProgressSegment(new Notification.ProgressStyle.Segment(100).setColor(YELLOW));
+        PendingIntent hide = PendingIntent.getBroadcast(c, 40, new Intent(c, AlarmReceiver.class).setAction("hide").putExtra("of", n.at), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Bundle ask = new Bundle();
+        ask.putBoolean("android.requestPromotedOngoing", true);
+        show(c, COUNTDOWN, new Notification.Builder(c, "live").setSmallIcon(R.drawable.ic_stat).setColor(GREEN)
+            .setContentTitle(Store.t(c, Times.KEYS[n.index]) + "  " + Times.clock(c, n.minutes)).setContentText(Store.t(c, "next_prayer")).setStyle(bar)
+            .setWhen(n.at).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true).addExtras(ask)
+            .addAction(new Notification.Action.Builder(null, Store.t(c, "hide"), hide).build()).setDeleteIntent(hide)
             .setOngoing(true).setOnlyAlertOnce(true).setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(open(c, "prayers")).build());
     }
     static void prayer(Context c, int i, int minutes) {

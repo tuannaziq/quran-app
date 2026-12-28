@@ -9,9 +9,12 @@ import android.os.SystemClock;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.time.LocalDate;
+import java.time.format.TextStyle;
+import java.util.Locale;
 
 public final class Widgets {
     private Widgets() {}
+    public static class Big extends Base { }
     public static class Next extends Base { }
     public static class Today extends Base { }
     public static class Verse extends Base { }
@@ -22,14 +25,52 @@ public final class Widgets {
     }
     static void update(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
-        set(c, m, Next.class); set(c, m, Today.class); set(c, m, Verse.class); set(c, m, Playing.class);
+        set(c, m, Big.class); set(c, m, Next.class); set(c, m, Today.class); set(c, m, Verse.class); set(c, m, Playing.class);
     }
     static void playing(Context c) { set(c, AppWidgetManager.getInstance(c), Playing.class); }
 
     private static void set(Context c, AppWidgetManager m, Class<?> k) {
         ComponentName n = new ComponentName(c, k);
         if (m == null || m.getAppWidgetIds(n).length == 0) return;
-        m.updateAppWidget(n, k == Next.class ? next(c) : k == Today.class ? today(c) : k == Verse.class ? verse(c) : player(c));
+        m.updateAppWidget(n, k == Big.class ? big(c) : k == Next.class ? next(c) : k == Today.class ? today(c) : k == Verse.class ? verse(c) : player(c));
+    }
+    private static final String[] DAY = {"الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"};
+
+    /** The day in Arabic, both dates side by side, the countdown and all of today's times. */
+    static RemoteViews big(Context c) {
+        boolean glass = Store.on(c, "bigGlass", false);
+        RemoteViews v = new RemoteViews(c.getPackageName(), glass ? R.layout.w_big_glass : R.layout.w_big);
+        v.setOnClickPendingIntent(R.id.root, Notif.open(c, "prayers"));
+        LocalDate d = LocalDate.now(Times.zone(c));
+        Locale l = Locale.forLanguageTag(Store.s(c, "lang", "en"));
+        v.setImageViewBitmap(R.id.ar, Notif.arabic(c, DAY[d.getDayOfWeek().getValue() - 1], (int) Notif.dp(c, 260), Notif.dp(c, 44), glass ? Notif.YELLOW : Notif.GREEN, 1));
+        String day = d.getDayOfWeek().getDisplayName(TextStyle.FULL_STANDALONE, l), place = Store.s(c, "place", "");
+        v.setTextViewText(R.id.a, place.isEmpty() ? day : day + ", " + place);
+        v.setTextViewText(R.id.g1, "" + d.getDayOfMonth());
+        v.setTextViewText(R.id.g2, d.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, l));
+        v.setTextViewText(R.id.g3, "" + d.getYear());
+        Hijri h = Hijri.of(c, d);
+        v.setTextViewText(R.id.h1, "" + h.d);
+        v.setTextViewText(R.id.h2, Store.t(c, "hm" + h.m));
+        v.setTextViewText(R.id.h3, "" + h.y);
+        Times.Next n = Times.next(c, System.currentTimeMillis());
+        v.setViewVisibility(R.id.ch, n == null ? View.GONE : View.VISIBLE);
+        v.setTextViewText(R.id.b, n == null ? Store.t(c, "set_place") : Store.t(c, "next_in").replace("{x}", Store.t(c, Times.KEYS[n.index])));
+        if (n != null) {
+            v.setChronometer(R.id.ch, SystemClock.elapsedRealtime() + n.at - System.currentTimeMillis(), null, true);
+            v.setChronometerCountDown(R.id.ch, true);
+        }
+        int[] t = Times.forDay(c, d);
+        int[] col = {R.id.c0, R.id.c1, R.id.c2, R.id.c3, R.id.c4, R.id.c5}, nm = {R.id.n0, R.id.n1, R.id.n2, R.id.n3, R.id.n4, R.id.n5}, tm = {R.id.t0, R.id.t1, R.id.t2, R.id.t3, R.id.t4, R.id.t5};
+        for (int i = 0; i < 6; i++) {
+            boolean on = n != null && n.index == i && n.day.equals(d);
+            v.setTextViewText(nm[i], Store.t(c, Times.KEYS[i]));
+            v.setTextViewText(tm[i], t == null ? "" : Times.clock(c, t[i]).replaceAll("[^0-9:]", ""));
+            v.setInt(col[i], "setBackgroundResource", on ? R.drawable.bg_yellow : 0);
+            v.setTextColor(nm[i], c.getColor(on ? R.color.ink : glass ? R.color.soft : R.color.grey));
+            v.setTextColor(tm[i], c.getColor(on || !glass ? R.color.ink : R.color.page));
+        }
+        return v;
     }
     private static RemoteViews next(Context c) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.w_next);

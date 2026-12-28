@@ -205,6 +205,10 @@ final class Bridge {
     }
 
     // Athaan
+    @JavascriptInterface public void addWidget() {
+        android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(a);
+        if (m.isRequestPinAppWidgetSupported()) m.requestPinAppWidget(new android.content.ComponentName(a, Widgets.Big.class), null, null);
+    }
     @JavascriptInterface public void testAthaan(boolean fajr) { a.runOnUiThread(() -> AthaanService.start(a, fajr ? 0 : 4, 0, true)); }
     @JavascriptInterface public void stopAthaan() { a.runOnUiThread(() -> a.stopService(new Intent(a, AthaanService.class))); }
     @JavascriptInterface public void pickAthaan(boolean fajr) { a.runOnUiThread(() -> a.pickAthaan(fajr)); }

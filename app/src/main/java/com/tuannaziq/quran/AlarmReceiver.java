@@ -10,7 +10,8 @@ public class AlarmReceiver extends BroadcastReceiver {
         Notif.channels(c);
         long late = System.currentTimeMillis() - in.getLongExtra("at", 0);
         String a = in.getAction();
-        if ("prayer".equals(a)) {
+        if ("hide".equals(a)) Store.put(c, "liveHide", "" + in.getLongExtra("of", 0));
+        else if ("prayer".equals(a)) {
             int i = in.getIntExtra("i", 0);
             if (i != 1 && late < 15 * 60000L) Notif.prayer(c, i, in.getIntExtra("min", 0));
         } else if (Alarms.DAILY.equals(a) && Store.on(c, "votd", true)) {

@@ -7,5 +7,5 @@
         <item name="android:statusBarColor">@color/clear</item>
         <item name="android:navigationBarColor">@color/clear</item>
     </style>
-    <color name="green">#0E5A46</color><color name="yellow">#FFD35C</color><color name="page">#FFFDF7</color><color name="ink">#123D31</color><color name="soft">#D6E6DF</color><color name="grey">#42625A</color><color name="clear">#00000000</color>
+    <color name="green">#0E5A46</color><color name="yellow">#FFD35C</color><color name="page">#FFFDF7</color><color name="ink">#123D31</color><color name="soft">#D6E6DF</color><color name="grey">#42625A</color><color name="line">#D9E0D5</color><color name="line_glass">#47FFFDF7</color><color name="clear">#00000000</color>
 </resources>

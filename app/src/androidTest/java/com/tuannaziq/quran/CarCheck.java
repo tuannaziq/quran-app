@@ -17,8 +17,8 @@ import org.json.JSONArray;
 public class CarCheck extends Instrumentation {
     private MediaBrowser b;
     private final StringBuilder out = new StringBuilder();
-    private String ringer;
-    @Override public void onCreate(Bundle x) { super.onCreate(x); ringer = x == null ? null : x.getString("ringer"); start(); }
+    private String ringer; private boolean widget;
+    @Override public void onCreate(Bundle x) { super.onCreate(x); ringer = x == null ? null : x.getString("ringer"); widget = x != null && x.getString("widget") != null; start(); }
     @Override public void onStart() {
         super.onStart();
         Context c = getTargetContext();
@@ -26,6 +26,29 @@ public class CarCheck extends Instrumentation {
             android.media.AudioManager am = c.getSystemService(android.media.AudioManager.class);
             am.setRingerMode(Integer.parseInt(ringer)); SystemClock.sleep(1000);
             Bundle r = new Bundle(); r.putString(REPORT_KEY_STREAMRESULT, "ringer " + am.getRingerMode() + "\n"); finish(Activity.RESULT_OK, r); return;
+        }
+        if (widget) { // draws the big widget in both looks, at a large, a small and a large text size, the way the home screen would
+            String res = "drawn"; String was = Store.s(c, "bigGlass", "0"), lang = Store.s(c, "lang", "en");
+            try {
+                int[][] size = {{360, 400}, {250, 260}};
+                for (String l : new String[] {"en", "si", "ta"}) for (int g = 0; g < 2; g++) for (int k = 0; k < 2; k++) {
+                    Store.put(c, "bigGlass", "" + g); Store.put(c, "lang", l);
+                    int w = (int) Notif.dp(c, size[k][0]), h = (int) Notif.dp(c, size[k][1]); String name = "widget-" + l + g + k + ".png";
+                    Throwable[] bad = {null};
+                    runOnMainSync(() -> { try {
+                        android.widget.FrameLayout p = new android.widget.FrameLayout(c);
+                        android.view.View v = Widgets.big(c).apply(c, p);
+                        v.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, 0x40000000), android.view.View.MeasureSpec.makeMeasureSpec(h, 0x40000000)); v.layout(0, 0, w, h);
+                        v.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, 0x40000000), android.view.View.MeasureSpec.makeMeasureSpec(h, 0x40000000)); v.layout(0, 0, w, h);
+                        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+                        android.graphics.Canvas q = new android.graphics.Canvas(b); q.drawColor(0xFF7FA09A); v.draw(q);
+                        try (java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(c.getFilesDir(), name))) { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); }
+                    } catch (Throwable e) { bad[0] = e; } });
+                    if (bad[0] != null) throw bad[0];
+                }
+            } catch (Throwable e) { res = "FAILED " + e; }
+            Store.put(c, "bigGlass", was); Store.put(c, "lang", lang);
+            Bundle r = new Bundle(); r.putString(REPORT_KEY_STREAMRESULT, "widget " + res + "\n"); finish(Activity.RESULT_OK, r); return;
         }
         boolean ok = false;
         try {

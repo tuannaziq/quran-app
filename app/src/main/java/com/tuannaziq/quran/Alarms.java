@@ -29,6 +29,11 @@ final class Alarms {
             }
             if (!set) cancel(c, 10 + i, in);
         }
+        // Midnight for the dates on the widgets, and quarter hours in the last hour before a prayer for the live countdown
+        long tick = Times.millis(c, today.plusDays(1), 0) + 2000;
+        Times.Next n = Build.VERSION.SDK_INT >= 36 && Store.on(c, "countdown", true) ? Times.next(c, now) : null;
+        if (n != null) for (int q = 4; q >= 1; q--) { long at = n.at - q * 15 * 60000L; if (at > now + 1000) { tick = Math.min(tick, at); break; } }
+        exact(c, 22, tick, new Intent(c, AlarmReceiver.class).setAction("tick"));
         Intent v = new Intent(c, AlarmReceiver.class).setAction(DAILY);
         if (Store.on(c, "votd", true)) {
             long at = Times.millis(c, today, 7 * 60);

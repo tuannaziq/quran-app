@@ -44,7 +44,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
           export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator
           export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p "$ANDROID_AVD_HOME"
-          I='system-images;android-34;google_apis;x86_64'
+          I='system-images;android-36;google_apis;x86_64'
           yes | sdkmanager emulator platform-tools "$I" > /dev/null
           echo no | avdmanager create avd -n t -k "$I" -d pixel_6 --force
           emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > /tmp/emu.log 2>&1 &
@@ -61,11 +61,12 @@ jobs:
         if: always()
         with: { name: test-report, path: test-report.zip, if-no-files-found: ignore }
       - name: Keep the report when a check fails
-        if: failure()
+        if: failure() || contains(github.event.head_commit.message, '[show report]')
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release delete failed-check --yes --cleanup-tag 2>/dev/null || true
           gh release create failed-check test-report.zip --prerelease --target "$GITHUB_SHA" --title "Report of a failed check, no app" --notes "For fixing only. Removed when the next build passes."
       - name: Clear old reports
+        if: "!contains(github.event.head_commit.message, '[show report]')"
         env: { GH_TOKEN: '${{ github.token }}' }
         run: gh release delete failed-check --yes --cleanup-tag 2>/dev/null || true
