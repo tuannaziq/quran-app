@@ -5,7 +5,7 @@ shot() { adb exec-out screencap -p > "$O/$1.png"; }
 size=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); X=${size%x*}; Y=${size#*x}
 tap() { adb shell input tap $((X * $1 / 100)) $((Y * $2 / 100)); sleep "${3:-2}"; }
 # What the recitation is doing, from the phone's own list of media players
-play() { grep -A25 "$P/quran" "$1" | grep -m1 -o 'state=[A-Z_]*([0-9]*)'; }
+play() { grep -A25 "quran $P/quran" "$1" | grep -m1 -o 'state=[A-Z_]*([0-9]*)'; }
 adb install -g "$1" || { echo "::error::Install failed"; exit 1; }
 adb logcat -c
 adb shell cmd location set-location-enabled true; adb emu geo fix 79.8655 6.8519

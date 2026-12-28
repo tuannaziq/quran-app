@@ -24,6 +24,7 @@ public class CarCheck extends Instrumentation {
         Context c = getTargetContext();
         if (ringer != null) { // only sets the phone to silent 0, vibrate 1 or ring 2 for the next test
             android.media.AudioManager am = c.getSystemService(android.media.AudioManager.class);
+            startActivitySync(new android.content.Intent(c, MainActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); // Android 17 only allows this from an app on the screen
             am.setRingerMode(Integer.parseInt(ringer)); SystemClock.sleep(1000);
             Bundle r = new Bundle(); r.putString(REPORT_KEY_STREAMRESULT, "ringer " + am.getRingerMode() + "\n"); finish(Activity.RESULT_OK, r); return;
         }
